@@ -1,0 +1,5 @@
+# Dependencias de Python de la capa de datos (ETL, compuerta de validación).
+#   python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+openpyxl>=3.1
+pandas>=2.2
+psycopg2-binary>=2.9

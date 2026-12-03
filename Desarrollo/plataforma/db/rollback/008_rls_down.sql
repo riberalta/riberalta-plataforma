@@ -1,0 +1,5 @@
+-- Reverso de 008_rls.sql. Los objetos se eliminan con el DROP SCHEMA CASCADE
+-- de 999_todo_down.sql, que es el reverso operativo real de esta serie:
+-- las dependencias entre archivos hacen que revertir uno solo, sin los
+-- posteriores, deje la base inconsistente.
+-- Ver rollback/README.md.

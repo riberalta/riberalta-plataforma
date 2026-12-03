@@ -1,0 +1,119 @@
+# CI mínimo — task 028 (4-sep-2026).
+#
+# Hace correr solos los tres candados de la frontera de alcance (CLAUDE.md,
+# regla 5): typecheck (incluye lib/pruebas-alcance-tipos.ts, la prueba que
+# DEBE fallar al compilar si alguien afloja la marca de `Alcance`), lint (la
+# regla que prohíbe importar `@/lib/db` fuera de lib/db/) y las suites puras.
+#
+# `pruebas:alcance` SÍ corre aquí desde el task 035 (7-sep-2026), contra un
+# fixture sintético congelado (db/pruebas/fixtures/carga_sintetica/) — ver el
+# job `alcance` abajo. Lo que sigue sin correr, y por qué, está en
+# Desarrollo/ai_docs/tasks/028_ci_minimo.md §1: las suites de ingesta
+# necesitan los 30 .xlsx reales de San Jerónimo (fuera de git). Siguen
+# siendo manuales.
+#
+# No despliega nada y no lleva secretos: Vercel despliega por su integración
+# de git. CI avisa; bloquear el deploy es una decisión de protección de rama.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: typecheck · lint · pruebas puras · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Valores de mentira, visiblemente falsos. La app los lee al cargar
+      # módulos (lib/db/index.ts revienta si DATABASE_URL falta) pero no abre
+      # ninguna conexión en build: postgres-js conecta en la primera consulta
+      # y todas las páginas son dinámicas.
+      DATABASE_URL: postgres://ci:ci@localhost:5432/ci
+      NEXT_PUBLIC_SUPABASE_URL: https://ci.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-anon
+      SUPABASE_SERVICE_ROLE_KEY: ci-service
+      INGESTA_SECRETO_INTERNO: ci-secreto
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: typecheck (incluye la prueba negativa de tipos de la frontera)
+        run: npm run typecheck
+
+      - name: lint (el candado de `@/lib/db`)
+        run: npm run lint
+
+      - name: pruebas puras (12 suites sin base ni fixtures)
+        run: npm run pruebas:puras
+
+      - name: build
+        run: npm run build
+
+  alcance:
+    name: pruebas de alcance (aislamiento de la frontera)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: pgvector/pgvector:pg15
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: riberalta
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: aplicar la serie con el fixture congelado (task 035)
+        run: |
+          mkdir -p Desarrollo/plataforma/salida
+          cp Desarrollo/plataforma/db/pruebas/fixtures/carga_sintetica/*.csv \
+             Desarrollo/plataforma/salida/
+          cp Desarrollo/plataforma/db/pruebas/fixtures/carga_sintetica/carga_sintetica.sql \
+             Desarrollo/plataforma/salida/carga.sql
+          Desarrollo/plataforma/db/aplicar.sh --url "$URL" --con-shim --cargar
+        env:
+          URL: postgres://postgres:ci@localhost:5432/riberalta
+      - name: montaje de aislamiento
+        run: psql "$URL" -v ON_ERROR_STOP=1 -f Desarrollo/plataforma/db/pruebas/montaje_aislamiento.sql
+        env:
+          URL: postgres://postgres:ci@localhost:5432/riberalta
+      - name: pruebas de alcance
+        run: npm run pruebas:alcance
+        env:
+          DATABASE_URL: postgres://postgres:ci@localhost:5432/riberalta
+
+  datos:
+    name: normalización (Python)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: Desarrollo/plataforma
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python3 ingesta/pruebas_normalizacion.py

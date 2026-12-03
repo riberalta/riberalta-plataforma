@@ -1,0 +1,293 @@
+@import "tailwindcss";
+
+@source not "../Desarrollo";
+
+:root,
+[data-mode="dark"] {
+  --background: 240 9% 4%; --card: 240 13% 6%; --elevated: 240 10% 8%;
+  --popover: 240 13% 6%; --muted: 240 10% 8%; --border: 240 10% 12%;
+  --input: 240 10% 12%; --foreground: 43 13% 90%; --muted-foreground: 240 3% 43%;
+  --primary: 37 49% 58%; --primary-foreground: 240 9% 4%; --ring: 37 49% 58%;
+  --success: 149 39% 55%; --warning: 35 70% 60%; --destructive: 4 64% 66%; --info: 211 54% 67%;
+  --chart-1: 39 50% 57%; --chart-2: 4 64% 66%; --chart-3: 211 54% 67%;
+  --chart-4: 255 42% 68%; --chart-5: 166 43% 60%; --chart-6: 24 55% 58%; --chart-7: 240 3% 43%;
+  --shadow: none; --radius: 0.625rem;
+}
+
+[data-mode="light"] {
+  --background: 40 20% 98%; --card: 0 0% 100%; --elevated: 40 14% 96%;
+  --popover: 0 0% 100%; --muted: 40 14% 95%; --border: 40 10% 88%;
+  --input: 40 10% 88%; --foreground: 240 10% 10%; --muted-foreground: 240 4% 42%;
+  --primary: 38 58% 38%; --primary-foreground: 0 0% 100%; --ring: 38 58% 38%;
+  --success: 149 45% 32%; --warning: 32 75% 38%; --destructive: 4 62% 45%; --info: 211 50% 40%;
+  --chart-1: 38 58% 38%; --chart-2: 4 62% 45%; --chart-3: 211 50% 40%;
+  --chart-4: 255 40% 45%; --chart-5: 166 45% 32%; --chart-6: 24 60% 38%; --chart-7: 240 4% 55%;
+  --shadow: 0 1px 2px hsl(240 10% 10% / .06), 0 1px 3px hsl(240 10% 10% / .04);
+}
+
+@theme inline {
+  --color-background: hsl(var(--background)); --color-card: hsl(var(--card));
+  --color-elevated: hsl(var(--elevated)); --color-popover: hsl(var(--popover));
+  --color-muted: hsl(var(--muted)); --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input)); --color-foreground: hsl(var(--foreground));
+  --color-muted-foreground: hsl(var(--muted-foreground)); --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground)); --color-ring: hsl(var(--ring));
+  --color-success: hsl(var(--success)); --color-warning: hsl(var(--warning));
+  --color-destructive: hsl(var(--destructive)); --color-info: hsl(var(--info));
+  --color-chart-1: hsl(var(--chart-1)); --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3)); --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5)); --color-chart-6: hsl(var(--chart-6)); --color-chart-7: hsl(var(--chart-7));
+  --font-sans: var(--font-inter); --font-mono: var(--font-jetbrains-mono);
+  --font-display: var(--font-cormorant);
+  --text-*: initial; --text-micro: 0.65625rem; --text-nota: 0.75rem; --text-dato: 0.8125rem;
+  --text-cuerpo: 0.9375rem; --text-titulo: 1.0625rem; --text-seccion: 1.25rem; --text-cifra: 1.625rem;
+  --breakpoint-*: initial; --breakpoint-sm: 40rem; --breakpoint-lg: 64rem;
+  --radius-card: var(--radius);
+}
+
+/* En @layer base y no suelto (task 056): una regla fuera de capa le gana a toda
+   utilidad de Tailwind v4, y así `border-primary/…` o `border-destructive/…`
+   se pintaban grises en toda la app sin que nadie lo notara. */
+@layer base {
+  * { border-color: hsl(var(--border)); }
+}
+body { background: hsl(var(--background)); color: hsl(var(--foreground)); font-size: 13px; line-height: 1.55; }
+button, a, input, select { outline-color: hsl(var(--ring)); }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.num, .kpi-value, .stat { font-family: var(--font-jetbrains-mono), monospace; font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+
+/*
+ * El asistente del proyecto — task 048. Aurora de fondo y borde degradado de
+ * la caja de pregunta. Solo presentación: tonos azul/teal fundidos con el oro
+ * de la marca, sin neón. En claro, versión pastel sobre la tarjeta blanca.
+ * Los alfas son bajos a propósito: el texto encima conserva contraste AA.
+ */
+:root,
+[data-mode="dark"] {
+  --aurora-1: hsl(214 62% 42% / .62); --aurora-2: hsl(176 42% 36% / .52); --aurora-3: hsl(42 58% 46% / .48);
+  --borde-asistente-1: 190 48% 58%; --borde-asistente-2: 150 30% 52%;
+  --borde-asistente-3: var(--primary); --borde-asistente-4: 258 32% 66%;
+  --borde-asistente-alfa: .9; --brillo-asistente-alfa: .32;
+}
+
+[data-mode="light"] {
+  --aurora-1: hsl(214 80% 80% / .80); --aurora-2: hsl(172 50% 78% / .75); --aurora-3: hsl(42 80% 76% / .80);
+  --borde-asistente-1: 190 50% 45%; --borde-asistente-2: 150 32% 42%;
+  --borde-asistente-3: var(--primary); --borde-asistente-4: 258 32% 56%;
+  --borde-asistente-alfa: .9; --brillo-asistente-alfa: .3;
+}
+
+@theme {
+  --animate-aurora: aurora-asistente 28s ease-in-out infinite alternate;
+  @keyframes aurora-asistente {
+    0% { transform: translate3d(-3%, -2%, 0) scale(1); }
+    50% { transform: translate3d(2%, 2%, 0) scale(1.06); }
+    100% { transform: translate3d(4%, -1%, 0) scale(.98); }
+  }
+}
+
+.aurora-asistente {
+  background:
+    radial-gradient(48% 62% at 30% 50%, var(--aurora-1), transparent 74%),
+    radial-gradient(44% 58% at 55% 62%, var(--aurora-2), transparent 74%),
+    radial-gradient(40% 52% at 74% 42%, var(--aurora-3), transparent 74%);
+  filter: blur(48px);
+}
+
+/* El envoltorio no pinta fondo: `::after` es el anillo de 1px (degradado
+   recortado con máscara, así el panel interior puede ser vidrio translúcido) y
+   `::before` el resplandor difuso que crece al enfocar. */
+.borde-asistente { position: relative; isolation: isolate; border-radius: 1rem; }
+.borde-asistente::before,
+.borde-asistente::after {
+  content: ""; position: absolute; border-radius: inherit; pointer-events: none;
+}
+/* Sin soporte de máscara el anillo taparía la caja entera: solo se pinta donde
+   el recorte existe (review del task 048). */
+@supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+.borde-asistente::before,
+.borde-asistente::after {
+  background: linear-gradient(115deg,
+    hsl(var(--borde-asistente-1) / var(--borde-asistente-alfa)),
+    hsl(var(--borde-asistente-2) / var(--borde-asistente-alfa)),
+    hsl(var(--borde-asistente-3) / var(--borde-asistente-alfa)),
+    hsl(var(--borde-asistente-4) / var(--borde-asistente-alfa)));
+}
+}
+.borde-asistente::before {
+  inset: -2px; z-index: -1; filter: blur(18px);
+  opacity: var(--brillo-asistente-alfa); transition: opacity .3s ease;
+}
+.borde-asistente::after {
+  inset: 0; z-index: 1; padding: 1.5px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.borde-asistente:focus-within { --borde-asistente-alfa: 1; }
+/* Foco claro (WCAG 2.4.7): el anillo engrosa, no solo sube de opacidad. */
+.borde-asistente:focus-within::after { padding: 2.5px; }
+.borde-asistente:focus-within::before { opacity: .7; }
+@media (forced-colors: active) {
+  .borde-asistente { border: 1px solid CanvasText; }
+  .borde-asistente:focus-within { outline: 2px solid Highlight; outline-offset: 2px; }
+}
+
+/*
+ * Task 053 — acabado premium. Marca de riberalta.com.mx (logotipo en
+ * Cormorant, tracking .35em, dorado #c9a060 / #e8c98a), texturas de Higgsfield
+ * en `public/texturas/` y movimiento sobrio. Todo respeta
+ * `prefers-reduced-motion`: sin animación, la interfaz queda igual de legible.
+ */
+:root,
+[data-mode="dark"] {
+  --oro-claro: 39 66% 72%;
+  --textura-barra: url("/texturas/barra-oscura.webp");
+  --velo-barra: hsl(240 13% 5% / .9);
+  --brillo-tarjeta: hsl(37 49% 58% / .14);
+}
+[data-mode="light"] {
+  --oro-claro: 36 50% 46%;
+  --textura-barra: url("/texturas/barra-clara.webp");
+  --velo-barra: hsl(40 30% 98% / .88);
+  --brillo-tarjeta: hsl(38 58% 38% / .10);
+}
+
+@theme {
+  --animate-entrada: entrada .55s cubic-bezier(.22,1,.36,1) both;
+  --animate-destello: destello 3.2s ease-in-out .4s 1 both;
+  @keyframes entrada {
+    from { opacity: 0; transform: translate3d(0, 10px, 0); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes destello {
+    0% { background-position: 100% 0; }
+    100% { background-position: 0% 0; }
+  }
+}
+
+/* El logotipo de Riberalta, como en su sitio. */
+.logotipo {
+  font-family: var(--font-cormorant), serif; font-weight: 400;
+  text-transform: uppercase; letter-spacing: .35em; line-height: 1;
+  color: hsl(var(--foreground));
+}
+/* Un barrido de luz dorada, una sola vez al cargar. */
+.logotipo-destello {
+  background: linear-gradient(100deg, hsl(var(--foreground)) 38%, hsl(var(--oro-claro)) 50%, hsl(var(--foreground)) 62%) no-repeat;
+  background-size: 300% 100%; background-position: 0% 0;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: var(--animate-destello);
+}
+.filo-dorado { background: linear-gradient(90deg, transparent, hsl(var(--primary) / .7), transparent); height: 1px; }
+
+/* Fondo de la aplicación: retícula hexagonal de líneas finas (referencia de
+   Alex, 12-oct-2026). El SVG es solo una máscara; el color sale del tema, así
+   funciona igual en oscuro y claro. Se desvanece hacia abajo y a la izquierda. */
+:root, [data-mode="dark"] { --color-reticula: hsl(37 35% 72% / .16); }
+[data-mode="light"] { --color-reticula: hsl(37 30% 30% / .09); }
+.fondo-reticula { isolation: isolate; }
+.fondo-reticula::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-color: var(--color-reticula);
+  -webkit-mask: url("/texturas/hex.svg") 0 0 / 97px 168px repeat, radial-gradient(110% 85% at 85% 0%, #000 0%, transparent 75%);
+  -webkit-mask-composite: source-in;
+  mask: url("/texturas/hex.svg") 0 0 / 97px 168px repeat, radial-gradient(110% 85% at 85% 0%, #000 0%, transparent 75%);
+  mask-composite: intersect;
+}
+
+/* Barra lateral: textura de travertino bajo un velo, para no competir con el menú. */
+.barra-premium {
+  background-image: linear-gradient(var(--velo-barra), var(--velo-barra)), var(--textura-barra);
+  background-size: cover; background-position: center;
+}
+
+/* Toda tarjeta (`rounded-card` + `bg-card`) recibe una luz cálida en la
+   esquina. Solo fondo: no toca `position`, así diálogos y menús flotantes
+   siguen intactos. */
+@layer components {
+  .rounded-card.bg-card { background-image: radial-gradient(120% 90% at 0% 0%, var(--brillo-tarjeta), transparent 50%); }
+}
+
+/* Títulos de pantalla en la serif de la marca (task 053), sin tocar cada página. */
+main h1.text-seccion {
+  font-family: var(--font-cormorant), serif; font-weight: 500;
+  font-size: 2.15rem; line-height: 1.05; letter-spacing: -.005em;
+}
+main h1.text-seccion + p { margin-top: .5rem; }
+
+/* Entrada escalonada del contenido de cada pantalla. Excluye los esqueletos
+   de `loading.tsx` (`animate-pulse`), que deben seguir pulsando. */
+.entrada-pantalla > * > *:not(.animate-pulse) { animation: var(--animate-entrada); }
+.entrada-pantalla > * > *:nth-child(2):not(.animate-pulse) { animation-delay: .06s; }
+.entrada-pantalla > * > *:nth-child(3):not(.animate-pulse) { animation-delay: .12s; }
+.entrada-pantalla > * > *:nth-child(n+4):not(.animate-pulse) { animation-delay: .18s; }
+/* Solo la grilla que es hija directa de la pantalla (los KPIs), no cualquier grid. */
+.entrada-pantalla > * > .grid { animation: none; }
+.entrada-pantalla > * > .grid > *:not(.animate-pulse) { animation: var(--animate-entrada); }
+.entrada-pantalla > * > .grid > *:nth-child(2) { animation-delay: .04s; }
+.entrada-pantalla > * > .grid > *:nth-child(3) { animation-delay: .08s; }
+.entrada-pantalla > * > .grid > *:nth-child(4) { animation-delay: .12s; }
+.entrada-pantalla > * > .grid > *:nth-child(5) { animation-delay: .16s; }
+.entrada-pantalla > * > .grid > *:nth-child(6) { animation-delay: .2s; }
+.entrada-pantalla > * > .grid > *:nth-child(7) { animation-delay: .24s; }
+.entrada-pantalla > * > .grid > *:nth-child(n+8) { animation-delay: .28s; }
+
+/* Tarjeta con luz que sigue al borde superior y se eleva al pasar el cursor. */
+.tarjeta-premium {
+  position: relative; isolation: isolate;
+  background-image: radial-gradient(120% 80% at 0% 0%, var(--brillo-tarjeta), transparent 55%);
+  transition: transform .35s cubic-bezier(.22,1,.36,1), border-color .35s ease, box-shadow .35s ease;
+}
+.tarjeta-premium::before {
+  content: ""; position: absolute; inset: 0 12% auto; height: 1px; border-radius: inherit;
+  background: linear-gradient(90deg, transparent, hsl(var(--primary) / .55), transparent);
+  opacity: .5; transition: opacity .35s ease;
+}
+.tarjeta-premium:hover::before { opacity: 1; }
+.elevable:hover {
+  transform: translateY(-2px); border-color: hsl(var(--primary) / .35);
+  box-shadow: 0 18px 40px -24px hsl(37 49% 40% / .55);
+}
+
+/* Enlace activo del menú: filo dorado a la izquierda. */
+.enlace-menu { position: relative; transition: background-color .2s ease, color .2s ease; }
+.enlace-menu::before {
+  content: ""; position: absolute; left: -16px; top: 18%; bottom: 18%; width: 2px; border-radius: 0 2px 2px 0;
+  background: hsl(var(--primary)); transform: scaleY(0); transition: transform .3s cubic-bezier(.22,1,.36,1);
+}
+.enlace-menu[aria-current="page"]::before { transform: scaleY(1); }
+
+/* Login: fotografía de arquitectura con degradado, como el hero del sitio. */
+.fondo-acceso {
+  background-image:
+    linear-gradient(90deg, hsl(240 10% 3% / .92) 0%, hsl(240 10% 3% / .6) 36%, hsl(240 10% 3% / .08) 72%, transparent 100%),
+    linear-gradient(0deg, hsl(240 10% 3% / .75), transparent 32%),
+    url("/texturas/acceso.webp");
+  background-size: cover; background-position: center right;
+}
+.fondo-acceso-movimiento { animation: acercamiento 24s ease-out both; }
+@keyframes acercamiento { from { transform: scale(1.08); } to { transform: scale(1); } }
+.vidrio {
+  background: hsl(240 12% 6% / .78); backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid hsl(37 49% 58% / .22);
+}
+
+.fondo-acceso-pagina { color-scheme: dark; }
+.fondo-acceso-pagina input:-webkit-autofill {
+  -webkit-text-fill-color: #fff; caret-color: #fff;
+  box-shadow: 0 0 0 1000px hsl(240 12% 7%) inset;
+}
+.entrada-acceso { animation: var(--animate-entrada); animation-delay: .25s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fondo-acceso-pagina { color-scheme: dark; }
+.fondo-acceso-pagina input:-webkit-autofill {
+  -webkit-text-fill-color: #fff; caret-color: #fff;
+  box-shadow: 0 0 0 1000px hsl(240 12% 7%) inset;
+}
+.entrada-acceso { animation: none !important; }
+  .entrada-pantalla > * > *, .entrada-pantalla > * > .grid > *, .logotipo-destello, .fondo-acceso-movimiento { animation: none !important; }
+  .tarjeta-premium, .elevable:hover { transition: none; transform: none; }
+}

@@ -1,0 +1,10 @@
+id,organizacion_id,codigo,nombre,naturaleza,ambito
+1bbe2e25-3751-5a64-ba10-8a428c91f12c,e688093c-0a6b-5099-a905-0337430867de,terreno,Terreno,terreno,registro
+6bec25aa-8d71-5e53-9a4a-c48f30d38e9b,e688093c-0a6b-5099-a905-0337430867de,obra,Obra,costo_duro,registro
+b5647828-4a63-574f-a961-483d761a28ea,e688093c-0a6b-5099-a905-0337430867de,tramitesylicencias,TramitesyLicencias,costo_blando,registro
+2952bf34-2457-5573-8cb2-263080325066,e688093c-0a6b-5099-a905-0337430867de,marketingycomerzializacion,MarketingyComerzialización,comercializacion,registro
+03947419-8958-54a8-bf6a-25a3ce2d1173,e688093c-0a6b-5099-a905-0337430867de,estudiosyproyectos,EstudiosyProyectos,costo_blando,registro
+81d87d77-87f6-5e80-9572-aeae852b3878,e688093c-0a6b-5099-a905-0337430867de,imprevistos,Imprevistos,costo_blando,registro
+0a5eddcc-4b29-52e3-8c21-b8d578fc1eec,e688093c-0a6b-5099-a905-0337430867de,gestion_inmobiliaria,Gestion Inmobiliaria,costo_blando,registro
+7937f8a7-ed4c-5b98-a6e7-49574d32c3a6,e688093c-0a6b-5099-a905-0337430867de,gastos_legales_y_notariales,Gastos Legales y Notariales,costo_blando,registro
+92a63e22-cf23-5300-a68b-3f76ea3503f0,e688093c-0a6b-5099-a905-0337430867de,ventas,Ventas,comercializacion,registro

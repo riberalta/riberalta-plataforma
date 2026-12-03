@@ -1,0 +1,141 @@
+{
+  "proyecto": "ahuehuetes",
+  "fuente": "Hoja P&L de 'Ahuehuetes AI.xlsx' (consolidado entregado por el cliente el 23-jul-2026)",
+  "tolerancia_contractual_pct": 5.0,
+  "nota": "Estas son las cifras que el cliente reconoce como buenas. La carga al modelo canónico se valida contra ellas: si el canónico no las reproduce dentro del margen pactado, la migración no pasa.",
+  "controles": [
+    {
+      "clave": "egresos_totales",
+      "descripcion": "Total Egresos del P&L",
+      "esperado": 254076484.16,
+      "calculo_canonico": "suma de canonico.gastos vigentes",
+      "tolerancia_pct": 0.0,
+      "critico": true,
+      "nota": "Tolerancia cero: es la prueba de que separar capital y traspasos del gasto reconstruye el resultado exactamente."
+    },
+    {
+      "clave": "valor_total_proyecto",
+      "descripcion": "Valor Total del Proyecto (suma de precios de lista)",
+      "esperado": 309078486.116781,
+      "calculo_canonico": "suma de precio_lista de unidades_venta",
+      "tolerancia_pct": 0.0,
+      "critico": true
+    },
+    {
+      "clave": "vendido",
+      "descripcion": "Valor de las unidades con venta cerrada",
+      "esperado": 261009565.620974,
+      "calculo_canonico": "suma de precio_lista donde estatus <> disponible",
+      "tolerancia_pct": 0.0,
+      "critico": true
+    },
+    {
+      "clave": "por_vender",
+      "descripcion": "Valor del inventario disponible",
+      "esperado": 48068920.495807,
+      "calculo_canonico": "suma de precio_lista donde estatus = disponible",
+      "tolerancia_pct": 0.0,
+      "critico": true
+    },
+    {
+      "clave": "cobrado",
+      "descripcion": "Cobranza recibida",
+      "esperado": 228140031.59,
+      "calculo_canonico": "suma de pagos_recibidos aplicados a una unidad",
+      "tolerancia_pct": 5.0,
+      "critico": true,
+      "nota": "El P&L lo toma de la columna Ingresos_Recibidos de BD_Unidades; el canónico lo suma de los cobros individuales. La diferencia esperada es -746,403.56 y está concentrada íntegramente en P1-02. Es una pregunta abierta al cliente, no un error de migración."
+    },
+    {
+      "clave": "utilidad_neta",
+      "descripcion": "Utilidad Neta",
+      "esperado": 55002001.956781,
+      "calculo_canonico": "valor_total_proyecto menos egresos_totales",
+      "tolerancia_pct": 0.0,
+      "critico": true
+    },
+    {
+      "clave": "margen_pct",
+      "descripcion": "Margen sobre valor del proyecto",
+      "esperado": 17.7955,
+      "calculo_canonico": "utilidad_neta / valor_total_proyecto",
+      "tolerancia_pct": 0.5,
+      "critico": true,
+      "unidad": "porcentaje"
+    },
+    {
+      "clave": "unidades_venta",
+      "descripcion": "Renglones de venta",
+      "esperado": 30,
+      "calculo_canonico": "conteo de unidades_venta",
+      "tolerancia_pct": 0.0,
+      "critico": true,
+      "tolerancia_abs": 0
+    },
+    {
+      "clave": "unidades_fisicas",
+      "descripcion": "Unidades físicas (dos renglones cubren dos departamentos cada uno)",
+      "esperado": 32,
+      "calculo_canonico": "conteo de unidades",
+      "tolerancia_pct": 0.0,
+      "critico": false,
+      "tolerancia_abs": 0
+    },
+    {
+      "clave": "unidades_vendidas",
+      "descripcion": "Unidades con venta cerrada",
+      "esperado": 26,
+      "calculo_canonico": "conteo de unidades_venta con estatus <> disponible",
+      "tolerancia_pct": 0.0,
+      "critico": true,
+      "tolerancia_abs": 0
+    },
+    {
+      "clave": "capital_aportado",
+      "descripcion": "Aportaciones de Capital del memo del P&L",
+      "esperado": 77795200.0,
+      "calculo_canonico": "suma de movimientos_capital tipo aportacion",
+      "tolerancia_pct": 0.0,
+      "critico": true,
+      "nota": "El cap table de la misma hoja reporta $56,000,000. La diferencia es una pregunta abierta al cliente; aquí se valida contra el memo porque es el que sale de BD_Egresos."
+    },
+    {
+      "clave": "capital_distribuido",
+      "descripcion": "Retorno de Capital / Distribuciones",
+      "esperado": 48518692.04,
+      "calculo_canonico": "suma de movimientos_capital tipo retorno_capital",
+      "tolerancia_pct": 0.0,
+      "critico": true
+    },
+    {
+      "clave": "traspasos_internos",
+      "descripcion": "Traspasos entre cuentas propias",
+      "esperado": 35141997.1,
+      "calculo_canonico": "suma de traspasos_internos",
+      "tolerancia_pct": 0.0,
+      "critico": true
+    },
+    {
+      "clave": "capital_comprometido",
+      "descripcion": "Cap table: capital comprometido por los socios",
+      "esperado": 56000000.0,
+      "calculo_canonico": "suma de capital_comprometido de inversionistas",
+      "tolerancia_pct": 0.0,
+      "critico": false
+    }
+  ],
+  "egresos_por_partida": {
+    "Obra": 137533006.73,
+    "Terreno": 62983390.9,
+    "Gastos Legales": 25504649.82,
+    "Tramites y Licencias": 10634688.33,
+    "Ventas": 4822233.21,
+    "Estudios y Proyectos": 4075434.3,
+    "Gastos de Administración": 3410276.44,
+    "Marketing y Comercialización": 2548271.18,
+    "Sin Clasificar": 1556533.25,
+    "Imprevistos": 1005000.0,
+    "Fee del Desarrollador": 3000.0
+  },
+  "convencion_tolerancia": "Un control pasa si |delta| <= tolerancia_abs (por omision 0.01, un centavo) o si |delta|/esperado <= tolerancia_pct. La tolerancia absoluta existe porque los precios de lista vienen de formula con seis decimales y al sumarlos arrastran millonesimas de peso; exigir igualdad binaria de flotantes reprobaria una carga correcta."
+}

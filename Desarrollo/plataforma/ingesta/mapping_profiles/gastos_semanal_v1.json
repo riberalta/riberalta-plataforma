@@ -1,0 +1,113 @@
+{
+  "nombre": "gastos_semanal",
+  "version": 1,
+  "tipo_fuente": "excel",
+  "descripcion": "Perfil para el reporte semanal de gastos (task 040). Formato que Manuel mandó el 17-sep-2026 como 'Archivo de gastos.xlsx': solo gastos, con catálogo de proveedores y pivote de control. Cada carga trae TODO el histórico del proyecto (Manuel, 28-sep-2026) y solo pagos realizados. Convive con modelo_financiero_ai_v1: ingresos y lo demás siguen saliendo del archivo general; los gastos de un proyecto que ya usa este perfil salen de aquí (task 040 §3.7-2).",
+  "estado": "activo",
+
+  "firma_layout": {
+    "estrategia": "hash_encabezados",
+    "hojas_requeridas": ["Conglomerado de Gastos ", "Proveedores", "Flujo Mensual"],
+    "nota": "'Conglomerado de Gastos ' lleva el espacio final, igual que en el archivo general. Las hojas son disjuntas de modelo_financiero_ai_v1 (ese exige 'Conglomerado Ingresos' y 'Avance de Egresos', que este formato no trae): un archivo nunca coincide con los dos perfiles. 'Folio' es opcional desde el 28-sep-2026: el archivo de muestra del 17-sep-2026 se reconoce tal cual."
+  },
+
+  "convenciones": {
+    "fechas": "fecha_nativa_excel",
+    "fechas_nota": "A diferencia del archivo general (texto AAAA-MM-DD), este formato guarda 'Fecha de Pago' como fecha nativa de Excel. El parser acepta los dos.",
+    "moneda": "MXN",
+    "dinero_flujo": "numeric(18,2)"
+  },
+
+  "hojas": [
+    {
+      "hoja": "Conglomerado de Gastos ",
+      "fila_encabezado": 3,
+      "destino_default": "canonico.gastos",
+      "llave_negocio": "gastos-semanal:{Folio}[/n] | gastos-semanal:n{N°}",
+      "nota": "Encabezado en la fila 4 del Excel (índice 3). Arriba: un aviso para el capturista, una fila en blanco y el título 'Resumen de Pagos'. Bajo el último dato puede venir una fila con '#VALUE!' en 'N°' (fórmula desbordada) — se descarta como relleno porque no trae Folio ni Total Pago.",
+      "columnas": {
+        "Folio": { "campo": "folio", "tipo": "ignorar_pero_validar", "nota": "Opcional (decisión de Alex, 28-sep-2026: salir a producción con el formato que el cliente ya usa). Es la referencia del depósito: si viene, forma la llave; si un mismo depósito paga varios renglones, se numeran en orden de aparición (FOLIO/1, FOLIO/2). Sin Folio, la llave es el N°." },
+        "N°": { "campo": "_id_fuente", "tipo": "entero", "nota": "Llave de respaldo cuando no hay Folio. Riesgo conocido y aceptado: si el capturista inserta renglones a media tabla, el N° se renumera y la re-carga pisa el gasto equivocado (task 040 §3.1)." },
+        "Proveedor o Destinatario": { "campo": "beneficiario_id", "tipo": "referencia", "resuelve": "tercero_por_nombre", "marca": { "es_proveedor": true } },
+        "Concepto": { "campo": "concepto", "tipo": "texto", "nota": "En este formato trae texto propio en los 44 renglones de muestra ('Pago inicial del terreno (30%)'), no repite la partida como en el archivo general (task 040 §3.5)." },
+        "Partida Presupuestal": { "campo": "partida_id", "tipo": "referencia", "resuelve": "partida_por_nombre" },
+        "Sub Partida": { "campo": "partida_id", "tipo": "referencia", "resuelve": "subpartida_por_nombre", "nota": "Segundo nivel real de la taxonomía: se resuelve como partida hija por padre_id (migración 039, task 040 §3.5). El gasto apunta a la subpartida." },
+        "Monto": { "campo": null, "tipo": "ignorar_pero_validar", "motivo": "Antes de IVA. Se comprueba Monto + IVA = Total Pago; lo que se guarda es Total Pago." },
+        "IVA": { "campo": "iva", "tipo": "dinero", "nota": "Se guarda, no se pinta (Manuel, 28-sep-2026: 'basta con que queden guardados')." },
+        "Total Pago": { "campo": "monto", "tipo": "dinero" },
+        "Fecha de Pago": { "campo": "fecha", "tipo": "fecha_texto_iso", "nota": "Solo pagos realizados (Manuel, 28-sep-2026): una fecha posterior al día de la carga es duda que bloquea." },
+        "Forma de Pago": { "campo": "forma_pago", "tipo": "catalogo", "catalogo": "forma_pago", "nota": "Sin el typo 'Froma' del archivo general." },
+        "Datos Bancarios": { "campo": "cuenta_id", "tipo": "referencia", "resuelve": "cuenta_por_alias", "nota": "Debe traer la cuenta real tal como está en el catálogo (Santander 3122, Efectivo...). 'Cuenta del proyecto' no identifica ninguna (task 040 §3.3). Una cuenta sin alias no se inventa: se avisa en 'Ver impacto'." },
+        "Fuente de Pago": { "campo": "fuente_pago", "tipo": "texto", "nota": "Capital / Crédito / 'Préstamo <proyecto>'. Se guarda tal cual; un préstamo de otro proyecto se lista en 'Ver impacto' pero NO genera el préstamo entre proyectos (task 040 §3.7-3)." },
+        "Factura": { "campo": "con_factura", "tipo": "catalogo", "catalogo": "si_no", "nota": "Casilla, sin folio fiscal ni UUID. No concilia nada contra la contadora." },
+        "Fecha": { "campo": null, "tipo": "ignorar", "motivo": "No es fecha de factura: es siempre el día 1 del mes de 'Fecha de Pago' (llave de periodo del pivote, verificado en los 44)." }
+      },
+      "validaciones": [
+        { "regla": "no_nulo", "columnas": ["Total Pago", "Fecha de Pago", "Partida Presupuestal"] },
+        { "regla": "fecha_no_futura", "columna": "Fecha de Pago" },
+        { "regla": "suma", "columnas": ["Monto", "IVA"], "igual_a": "Total Pago" }
+      ]
+    },
+
+    {
+      "hoja": "Proveedores",
+      "destino_default": null,
+      "uso": "referencia",
+      "nota": "Catálogo del cliente (RFC, banco, CLABE, partida por defecto). No se ingesta en esta versión: el proveedor se resuelve por nombre al promover, como en el archivo general (task 039). Las columnas auxiliares P–X son listas generadas para las validaciones de datos del Excel."
+    },
+
+    {
+      "hoja": "Flujo Mensual",
+      "destino_default": null,
+      "uso": "cifras_de_control",
+      "nota": "Pivote de 'Total Pago' por partida/subpartida/mes. Encabezado en la fila 4 ('Partida Presupuestal', 'Sub Partida', 'Total', meses...). Las filas con Sub Partida 'Total <partida>' son subtotales. La cifra de control es la columna 'Total' de la fila 'GRAN TOTAL'. Reemplaza a 'Avance de Egresos', que este formato no trae (task 040 Fase B)."
+    }
+  ],
+
+  "catalogos": {
+    "forma_pago": {
+      "Efectivo": "efectivo",
+      "Transfer": "transferencia",
+      "Transferencia": "transferencia",
+      "Cheque": "cheque",
+      "Tarjeta": "tarjeta",
+      "Efectivo Dolares": "efectivo"
+    },
+    "si_no": {
+      "Sí": "true",
+      "Si": "true",
+      "No": "false"
+    }
+  },
+
+  "alias_cuentas": {
+    "Santander 3122": ["Santander 3122", "Cib 3122", "CIB 3122"],
+    "Santander 3123": ["Santander 3123", "Cib 3123", "CIB 3123"],
+    "Santander 3124": ["Santander 3124"],
+    "Santander 3840": ["CIB 3840", "Cib 3840"],
+    "Fideicomiso 10395": ["Fideicomiso 10395"],
+    "Fideicomiso 10752": ["Fideicomiso 10752"],
+    "Efectivo": ["Efectivo"]
+  },
+  "alias_cuentas_nota": "Las cuentas son de la organización, no del proyecto (db/003_catalogos.sql). Este mapa es solo la semilla; el catálogo vivo se edita en /organizacion/catalogos. 'Cuenta del proyecto' NO tiene alias a propósito (task 040 §3.3).",
+
+  "naturaleza_por_partida": {
+    "nota": "Llaves como las deja normalizarNombreDePartida()/canonico.norm(): minúsculas, sin acentos, espacios CONSERVADOS (colapsados). En este formato las partidas vienen con espacios ('Estudios y Proyectos'), a diferencia de los fixtures de San Jerónimo ('EstudiosyProyectos') — task 040 §3.6.",
+    "terreno": "terreno",
+    "obra": "costo_duro",
+    "estudios y proyectos": "costo_blando",
+    "tramites y licencias": "costo_blando",
+    "gestion inmobiliaria": "costo_blando",
+    "imprevistos": "costo_blando",
+    "marketing y comercializacion": "comercializacion",
+    "ventas": "comercializacion",
+    "gastos legales y notariales": "costo_blando",
+    "gasto financiero": "financiamiento"
+  },
+
+  "pendientes_de_confirmar": [
+    "Si el cliente agrega 'Folio' (referencia del depósito), la llave deja de depender del N°. Mientras tanto, no insertar renglones a media tabla.",
+    "Que 'Datos Bancarios' traiga la cuenta real y no 'Cuenta del proyecto' (task 040 §3.3).",
+    "Tres etiquetas del catálogo del cliente donde Jev discrepó con razón (task 040 §4): 'Alineamiento y número oficial' en Otros, 'Habilitación de sala de ventas' en Eventos, 'Avalúo bancario' en Gastos del Fideicomiso."
+  ]
+}

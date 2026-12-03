@@ -1,0 +1,254 @@
+{
+  "nombre": "riberalta_consolidado_proyecto",
+  "version": 1,
+  "tipo_fuente": "excel",
+  "descripcion": "Perfil para el consolidado por proyecto de Riberalta (ejemplar: 'Ahuehuetes AI.xlsx'). Mapea las hojas BD_* al modelo canónico. Es dato versionado, no código: un archivo con la misma firma de layout se procesa sin intervención.",
+  "estado": "legado",
+  "estado_nota": "Marcado legado el 1-sep-2026 (task 021). El cliente dejó de usar este formato (BD_Egresos/Ingresos/Unidades) el 19-ago-2026 en favor del Modelo Financiero AI de 14 pestañas — ver ingesta/mapping_profiles/modelo_financiero_ai_v1.json, el perfil activo. No se borra: la reconstrucción del canónico contra este perfil sigue siendo la prueba original (31-jul-2026) de que el diseño reproduce un P&L real al centavo, y producción sigue teniendo a Ahuehuetes cargado bajo este perfil — la decisión sobre qué hacer con esa carga (§8.3 del task 021) no se tomó todavía.",
+  "firma_layout": {
+    "estrategia": "hash_encabezados",
+    "hojas_requeridas": ["BD_Egresos", "BD_Ingresos", "BD_Unidades"],
+    "nota": "Si la firma no coincide, la corrida se marca en_revision en vez de importar. Nunca se adivina una columna."
+  },
+  "convenciones": {
+    "fechas": "serial_excel_1899_12_30",
+    "moneda": "MXN",
+    "dinero_flujo": "numeric(18,2)",
+    "dinero_valuacion": "numeric(18,6)"
+  },
+
+  "hojas": [
+    {
+      "hoja": "BD_Egresos",
+      "destino_default": "canonico.gastos",
+      "llave_negocio": "egresos:{ID}",
+      "columnas": {
+        "ID": { "campo": "_id_fuente", "tipo": "entero" },
+        "Concepto": { "campo": "concepto", "tipo": "texto" },
+        "Monto": { "campo": "monto", "tipo": "dinero" },
+        "Fecha": { "campo": "fecha", "tipo": "fecha_serial" },
+        "Tipo": { "campo": "forma_pago", "tipo": "catalogo", "catalogo": "forma_pago" },
+        "Pago_en": { "campo": "cuenta_id", "tipo": "referencia", "resuelve": "cuenta_por_alias" },
+        "Beneficiario": { "campo": "beneficiario_id", "tipo": "referencia", "resuelve": "tercero_por_nombre", "marca": { "es_proveedor": true } },
+        "Partida": { "campo": "partida_id", "tipo": "referencia", "resuelve": "partida_por_nombre" },
+        "Nota": { "campo": "nota", "tipo": "texto" },
+        "FTE": { "campo": "folio", "tipo": "compuesto", "formato": "FTE-{FTE}/PDA-{PDA}" },
+        "PDA": { "campo": "folio", "tipo": "compuesto_parte" },
+        "Semana": { "campo": null, "tipo": "ignorar", "motivo": "86% vacía y redundante con Fecha" }
+      },
+      "ruteo": [
+        {
+          "columna": "Partida",
+          "valor": "Aportaciones de Capital",
+          "destino": "canonico.movimientos_capital",
+          "fijos": { "tipo": "aportacion" },
+          "motivo": "Afecta caja, no resultado. Mezclarla con el gasto rompe el margen."
+        },
+        {
+          "columna": "Partida",
+          "valor": "Retorno de Capital",
+          "destino": "canonico.movimientos_capital",
+          "fijos": { "tipo": "retorno_capital" },
+          "motivo": "Devolución a socios, no costo del proyecto."
+        },
+        {
+          "columna": "Partida",
+          "valor": "Traspasos Internos",
+          "destino": "canonico.traspasos_internos",
+          "motivo": "Movimiento entre cuentas propias. Ni gasto ni ingreso."
+        }
+      ],
+      "validaciones": [
+        { "regla": "id_unico", "columna": "ID" },
+        { "regla": "no_nulo", "columnas": ["Monto", "Fecha", "Partida"] },
+        { "regla": "suma_destino", "destino": "canonico.gastos", "esperado": 254076484.16, "tolerancia_pct": 0.0 }
+      ]
+    },
+
+    {
+      "hoja": "BD_Ingresos",
+      "destino_default": "canonico.pagos_recibidos",
+      "llave_negocio": "ingresos:{ID}",
+      "columnas": {
+        "ID": { "campo": "_id_fuente", "tipo": "entero" },
+        "Cliente": { "campo": "cliente_id", "tipo": "referencia", "resuelve": "tercero_por_nombre", "marca": { "es_cliente": true } },
+        "Departamento": { "campo": "unidad_venta_id", "tipo": "referencia", "resuelve": "unidad_venta_por_etiqueta", "nulos_permitidos": ["General", "Averiguar"] },
+        "Importe": { "campo": "monto", "tipo": "dinero" },
+        "Tipo_de_Pago": { "campo": "concepto", "tipo": "catalogo", "catalogo": "concepto_cobro" },
+        "Tipo_de_Ingreso": { "campo": "forma_pago", "tipo": "catalogo", "catalogo": "forma_pago" },
+        "Tipo_de_Venta": { "campo": "canal", "tipo": "catalogo", "catalogo": "canal_venta", "saneamiento": "descartar_si_numerico" },
+        "Fecha_de_Pago": { "campo": "fecha_recibido", "tipo": "fecha_serial" },
+        "Mes_Año": { "campo": null, "tipo": "ignorar", "motivo": "Derivable de Fecha_de_Pago" }
+      },
+      "ruteo": [
+        {
+          "columna": "Tipo_de_Pago",
+          "valor": "Prestamo",
+          "destino": "canonico.prestamo_movimientos",
+          "fijos": { "tipo": "disposicion" },
+          "motivo": "No es venta. Son los $8,900,000 de la deuda que se levantó para pagar la salida anticipada de un socio."
+        }
+      ],
+      "saneamiento": [
+        {
+          "columna": "Tipo_de_Venta",
+          "problema": "8 renglones traen un serial de fecha en vez de Propia/Broker",
+          "accion": "dejar_nulo_y_marcar_duda"
+        }
+      ],
+      "validaciones": [
+        { "regla": "id_unico", "columna": "ID" },
+        { "regla": "no_nulo", "columnas": ["Importe", "Fecha_de_Pago", "Cliente"] }
+      ]
+    },
+
+    {
+      "hoja": "BD_Unidades",
+      "destino_default": "canonico.unidades_venta",
+      "llave_negocio": "unidad_venta:{Departamento}",
+      "columnas": {
+        "Departamento": { "campo": "etiqueta", "tipo": "texto", "genera_tambien": "unidades_fisicas" },
+        "M2": { "campo": "m2_interior", "tipo": "decimal", "destino_secundario": "canonico.unidades" },
+        "Cliente": { "campo": "cliente_id", "tipo": "referencia", "resuelve": "tercero_por_nombre", "nulos_permitidos": ["0", 0] },
+        "Precio": { "campo": "precio_lista", "tipo": "valuacion" },
+        "Tipo_de_Venta": { "campo": "canal", "tipo": "catalogo", "catalogo": "canal_venta", "derivado": { "Sin Vender": { "canal": null, "estatus": "disponible" } } },
+        "Escriturado": { "campo": "_estatus", "tipo": "bandera_si", "estatus": "escriturada" },
+        "Finiquitado": { "campo": "_estatus", "tipo": "bandera_si", "estatus": "finiquitada" },
+        "Precio_por_M2": { "campo": null, "tipo": "ignorar", "motivo": "Métrica derivada. Se computa en lectura.v_unidades." },
+        "Ingresos_Recibidos": { "campo": null, "tipo": "ignorar_pero_validar", "motivo": "Métrica derivada de pagos_recibidos. Se usa como cifra de control, no se importa." },
+        "Por_Pagar": { "campo": null, "tipo": "ignorar", "motivo": "Métrica derivada: precio_lista menos cobrado." }
+      },
+      "fusiones": {
+        "patron": "^(?<a>[A-Z0-9]+-[0-9]+) y (?:[A-Z]+-)?(?<b>[0-9]+)$",
+        "accion": "crear_unidad_venta_con_dos_unidades_fisicas",
+        "nota": "'PB-03 y PB-04' y 'PH-03 y PH-04' son un renglón de venta sobre dos unidades físicas. 30 renglones, 32 unidades."
+      },
+      "derivacion_estatus": {
+        "orden": ["finiquitada", "escriturada", "vendida", "disponible"],
+        "regla": "Si Tipo_de_Venta = 'Sin Vender' entonces disponible. Si no, la bandera más avanzada que esté marcada; en su defecto vendida."
+      },
+      "validaciones": [
+        { "regla": "conteo", "esperado": 30 },
+        { "regla": "suma_columna", "columna": "Precio", "esperado": 309078486.116781, "tolerancia_pct": 0.0 }
+      ]
+    },
+
+    {
+      "hoja": "BD_Inversionistas",
+      "destino_default": "canonico.inversionistas",
+      "llave_negocio": "inversionista:{Inversionista}",
+      "columnas": {
+        "Inversionista": { "campo": "tercero_id", "tipo": "referencia", "resuelve": "tercero_por_nombre", "marca": { "es_socio": true } },
+        "Capital_Comprometido": { "campo": "capital_comprometido", "tipo": "dinero" },
+        "Participacion_Pct": { "campo": "participacion_pct", "tipo": "decimal" },
+        "Fecha_Aportacion": { "campo": "fecha_compromiso", "tipo": "fecha_serial" },
+        "Hurdle_Anual_Pct": { "campo": "hurdle_anual_pct", "tipo": "decimal" },
+        "Hurdle_Acumulado": { "campo": null, "tipo": "ignorar", "motivo": "Derivado de capital, hurdle y tiempo. Se computa." },
+        "Distribuciones_Totales": { "campo": null, "tipo": "ignorar", "motivo": "Derivado de movimientos_capital." },
+        "MOIC": { "campo": null, "tipo": "ignorar", "motivo": "Derivado. lectura.v_capital." },
+        "TIR": { "campo": null, "tipo": "ignorar", "motivo": "Derivada del vector de flujos." }
+      },
+      "validaciones": [
+        { "regla": "suma_columna", "columna": "Capital_Comprometido", "esperado": 56000000, "tolerancia_pct": 0.0 }
+      ]
+    },
+
+    {
+      "hoja": "BD_Movimientos_Inversion",
+      "destino_default": "canonico.movimientos_capital",
+      "llave_negocio": "mov_capital:{ID}",
+      "columnas": {
+        "ID": { "campo": "_id_fuente", "tipo": "entero" },
+        "Fecha": { "campo": "fecha", "tipo": "fecha_serial" },
+        "Socio": { "campo": "tercero_id", "tipo": "referencia", "resuelve": "tercero_por_nombre", "marca": { "es_socio": true } },
+        "Deposito": { "campo": "monto", "tipo": "dinero" },
+        "Tipo_de_Movimiento": { "campo": "llamada_capital", "tipo": "texto" },
+        "Concepto": { "campo": "concepto", "tipo": "texto" },
+        "Saldo_Acumulado": { "campo": null, "tipo": "ignorar", "motivo": "Suma corrida. Se computa." }
+      },
+      "fijos": { "tipo": "aportacion" },
+      "conflicto_conocido": {
+        "descripcion": "Esta hoja y los renglones de 'Aportaciones de Capital' de BD_Egresos describen el mismo hecho por dos vías, y no coinciden: la hoja de movimientos y el cap table suman $56,000,000 mientras que BD_Egresos suma $77,795,200.",
+        "resolucion": "Se carga BD_Egresos como fuente de los movimientos (es la que alimenta el P&L) y BD_Inversionistas como fuente del compromiso. La diferencia queda documentada como pregunta abierta al cliente, no se concilia inventando."
+      }
+    },
+
+    {
+      "hoja": "BD_Comisiones",
+      "destino_default": "canonico.comisiones",
+      "llave_negocio": "comision:{Departamento}",
+      "origen_forzado": "reconstruido",
+      "columnas": {
+        "Departamento": { "campo": "unidad_venta_id", "tipo": "referencia", "resuelve": "unidad_venta_por_etiqueta" },
+        "Broker": { "campo": "broker_id", "tipo": "referencia", "resuelve": "tercero_por_nombre", "marca": { "es_broker": true } },
+        "Precio_de_Venta": { "campo": "base_calculo", "tipo": "valuacion" },
+        "Pct_Comision": { "campo": "porcentaje", "tipo": "decimal" },
+        "Monto_Comision": { "campo": "monto", "tipo": "dinero" },
+        "Pagada": { "campo": "pagada", "tipo": "bandera_si" }
+      },
+      "advertencia": "El propio archivo declara que esta hoja está reconstruida: el broker y el 3% son supuestos, no hay fuente por unidad. Se carga con origen='reconstruido' para que quede visible en trazabilidad."
+    },
+
+    {
+      "hoja": "Catalogos",
+      "destino_default": "canonico.partidas",
+      "nota": "Lista 8 partidas, pero BD_Egresos usa 14 valores. Las faltantes se siembran desde seeds/partidas_mx.csv y las 3 de capital no se siembran como partida: se rutean."
+    },
+
+    {
+      "hoja": "P&L",
+      "destino_default": null,
+      "uso": "cifras_de_control",
+      "nota": "No se importa. Se lee para extraer los totales contra los que se valida la carga. Ver validacion/cifras_control.json."
+    },
+
+    {
+      "hoja": "Conglomerado de Gastos (2)",
+      "destino_default": null,
+      "uso": "no_procesada",
+      "nota": "Es la fuente cruda anterior a la curación, con errores de captura. Se conserva como documento para trazabilidad pero no alimenta el canónico en esta corrida."
+    }
+  ],
+
+  "catalogos": {
+    "forma_pago": {
+      "Efectivo": "efectivo",
+      "Transfer": "transferencia",
+      "Transferencia": "transferencia",
+      "Efectivo Dolares": "efectivo",
+      "Por Definir": null
+    },
+    "concepto_cobro": {
+      "Anticipo": "anticipo",
+      "Mensualidad": "mensualidad",
+      "Finiquito": "finiquito",
+      "Prestamo": "otro"
+    },
+    "canal_venta": {
+      "Propia": "propia",
+      "Broker": "broker",
+      "Prestamo RA": null,
+      "Sin Vender": null
+    }
+  },
+
+  "alias_cuentas": {
+    "Santander 3122": ["Santander 3122", "Cib 3122", "CIB 3122"],
+    "Santander 3123": ["Santander 3123", "Cib 3123", "CIB 3123"],
+    "Santander 3124": ["Santander 3124"],
+    "Santander 3840": ["CIB 3840", "Cib 3840"],
+    "Santander AHE": ["Santander AHE"],
+    "Desarrollos AHE": ["Desarrollos AHE", "Des AHE", "Des Ahe"],
+    "Desarrollos Riberalta": ["Des Rib"],
+    "Fideicomiso 10395": ["Fideicomiso 10395"],
+    "Fideicomiso 10752": ["Fideicomiso 10752"],
+    "Efectivo": ["Efectivo"],
+    "Proveedores": ["Proveedores"]
+  },
+
+  "pendientes_de_confirmar": [
+    "Qué son las columnas FTE y PDA. Si alguna es folio estable por renglón, sustituye al ID de fila como llave de negocio y la ingesta se vuelve idempotente contra reenvíos del archivo.",
+    "La lista oficial de cuentas bancarias y qué alias corresponde a cada una. El agrupamiento de arriba es hipótesis por el patrón de los últimos dígitos.",
+    "Si el catálogo de partidas fiscal difiere del de registro, para poblar partida_fiscal_id."
+  ]
+}

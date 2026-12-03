@@ -1,0 +1,49 @@
+{
+  "proyecto": "san_jeronimo",
+  "fuente": "Hoja 'Avance de Egresos' de 'San Jeronimo Sintetico - Mes 30.xlsx' (el último de los 30 archivos mensuales sintéticos, ciclo de vida completo del proyecto — ver task 021)",
+  "tolerancia_contractual_pct": 0.0,
+  "nota": "🚨 A diferencia de cifras_control.json (Ahuehuetes), ESTO NO ES una validación contra la palabra del cliente — task 021 §7. San Jerónimo es sintético a propósito (Manuel, 27-ago-2026: 'hasta podemos inventar data'). Lo que esta compuerta prueba es consistencia interna del archivo: que el canónico reproduzca exactamente lo que 'Avance de Egresos' dice de sí mismo, calculado por una vía distinta (sus propias fórmulas, no una relectura de Conglomerado de Gastos). Esa es la misma disciplina que tenía la hoja P&L de Ahuehuetes, pero contra una fuente sintética. Cuando entren datos reales de un proyecto vivo con este formato, esta validación 'al centavo contra el cliente' vuelve — ver la nota del 27-ago en roadmap.md Fase 0.",
+  "nota_mecanica_mensual": "Este archivo fija las cifras de Mes 30 (el estado final, acumulado, de los 30 meses) como referencia estática — el mismo patrón que Ahuehuetes (un snapshot, no una serie). Pero el mapeo se probó contra los 30 meses: en los meses 1, 6, 15 y 30 el total de 'Total Pago' de Conglomerado de Gastos reconcilia al centavo con 'Ejercido a la Fecha' de Avance de Egresos DE ESE MISMO ARCHIVO — es decir, la mecánica de actualización mes a mes funciona en las cuatro corridas, no solo en la última. `etl_modelo_financiero_ai.py::extraer_cifras_control()` deriva esa cifra de control de cualquier archivo que se le dé, no solo de Mes 30 — este JSON estático es la referencia para 'correr la compuerta' contra un solo snapshot, como se ha hecho siempre.",
+  "controles": [
+    {
+      "clave": "egresos_totales",
+      "descripcion": "Ejercido a la Fecha, total, de Avance de Egresos",
+      "esperado": 810389633.41,
+      "calculo_canonico": "suma de canonico.gastos vigentes (columna Total Pago de Conglomerado de Gastos)",
+      "tolerancia_pct": 0.0,
+      "critico": true,
+      "nota": "Reconcilia dos vías de cálculo distintas dentro del mismo archivo: la suma directa del ledger (Conglomerado de Gastos) contra el rollup de Avance de Egresos (que sus propias fórmulas calculan desde 'Egresos Por Fecha'). No es circular."
+    },
+    {
+      "clave": "gastos_renglones",
+      "descripcion": "Renglones cargados a canonico.gastos",
+      "esperado": 188,
+      "calculo_canonico": "conteo de canonico.gastos vigentes",
+      "tolerancia_pct": 0.0,
+      "critico": false,
+      "tolerancia_abs": 0
+    },
+    {
+      "clave": "pagos_renglones",
+      "descripcion": "Renglones cargados a canonico.pagos_recibidos",
+      "esperado": 1630,
+      "calculo_canonico": "conteo de canonico.pagos_recibidos",
+      "tolerancia_pct": 0.0,
+      "critico": false,
+      "tolerancia_abs": 0
+    }
+  ],
+  "nota_cobrado_fuera_de_alcance": "No hay control de 'cobrado' (suma de Importe en Conglomerado Ingresos) en este archivo. Dos motivos: (1) validar_carga.py::calcular() solo suma pagos_recibidos CON unidad_venta_id, y en este perfil v1 ese campo es null en todos los renglones a propósito — unidades_venta queda fuera de alcance (task 021 §11); (2) aunque se sumara sin ese filtro, no hay una segunda hoja independiente contra la cual reconciliar (Contratos/Resumen de Ingresos no están animados en los 30 archivos sintéticos). 'pagos_renglones' sí valida que el ETL no perdió ni duplicó renglones al leer la hoja.",
+  "egresos_por_partida": {
+    "Terreno": 178323000.0,
+    "Obra": 429630625.25,
+    "TramitesyLicencias": 33070455.0,
+    "Ventas": 37879758.0,
+    "MarketingyComerzialización": 10822787.92,
+    "EstudiosyProyectos": 21645576.0,
+    "Imprevistos": 51137673.25,
+    "Gestion Inmobiliaria": 37879758.0,
+    "Gastos Legales y Notariales": 9999999.99
+  },
+  "convencion_tolerancia": "Igual que cifras_control.json: un control pasa si |delta| <= tolerancia_abs (por omision 0.01) o si |delta|/esperado <= tolerancia_pct."
+}

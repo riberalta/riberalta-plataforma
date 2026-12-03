@@ -1,0 +1,146 @@
+{
+  "nombre": "modelo_financiero_ai",
+  "version": 1,
+  "tipo_fuente": "excel",
+  "descripcion": "Perfil para el Modelo Financiero AI de 14 pestañas (formato estandarizado por el cliente el 19-ago-2026, reemplaza al consolidado BD_*/ahuehuetes_v1). Mapea Conglomerado de Gastos y Conglomerado Ingresos al modelo canónico. Construido y probado contra los 30 archivos mensuales sintéticos de San Jerónimo (task 021) — ningún archivo real del cliente lo ha corrido todavía.",
+  "estado": "activo",
+
+  "firma_layout": {
+    "estrategia": "hash_encabezados",
+    "hojas_requeridas": ["Conglomerado de Gastos ", "Conglomerado Ingresos", "Avance de Egresos"],
+    "nota": "🚨 'Conglomerado de Gastos ' lleva un espacio al final — es el nombre real de la pestaña en el archivo del cliente, verificado programáticamente (openpyxl), no un typo de este perfil. Si el cliente corrige el nombre de la pestaña en una versión futura del archivo, la firma dejará de coincidir y la corrida se marcará en_revision — así debe ser, no adivinar. Si la firma no coincide, la corrida se marca en_revision en vez de importar."
+  },
+
+  "convenciones": {
+    "fechas": "texto_iso_aaaa_mm_dd",
+    "fechas_nota": "A diferencia de ahuehuetes_v1 (serial de Excel), este formato guarda 'Fecha Solicitud' y 'Fecha de Pago' como texto 'AAAA-MM-DD', verificado en los 30 archivos sintéticos. El parser acepta también una fecha nativa de Excel por si un archivo real del cliente sí formatea la celda como fecha.",
+    "moneda": "MXN",
+    "dinero_flujo": "numeric(18,2)",
+    "dinero_valuacion": "numeric(18,6)"
+  },
+
+  "hojas": [
+    {
+      "hoja": "Conglomerado de Gastos ",
+      "fila_encabezado": 3,
+      "destino_default": "canonico.gastos",
+      "llave_negocio": "gastos:{Solicitud de Recursos}:{Estimación}",
+      "nota": "El encabezado real está en la fila 4 del Excel (índice 3, base 0) — arriba hay un título 'Resumen de Pagos' y dos filas en blanco. 188 renglones verificados en San Jerónimo Mes 30, cero duplicados en 'Solicitud de Recursos'.",
+      "columnas": {
+        "Solicitud de Recursos": { "campo": "_id_fuente", "tipo": "entero" },
+        "Estimación ": { "campo": "folio", "tipo": "compuesto_parte", "nota": "Encabezado real trae un espacio al final. Constante en 1 en los 30 archivos sintéticos; se conserva por si un archivo real trae varias estimaciones (avances de obra) por una misma solicitud de recursos." },
+        "Concepto": { "campo": null, "tipo": "ignorar", "motivo": "Verificado en los 30 archivos sintéticos: siempre idéntico a Partida Presupuestal (mismo valor, cero excepciones). Si un archivo real trae texto propio aquí, revisar este perfil." },
+        "Partida Presupuestal": { "campo": "partida_id", "tipo": "referencia", "resuelve": "partida_por_nombre" },
+        "Sub Partida": { "campo": "concepto", "tipo": "texto", "nota": "Es el nivel de detalle real del gasto (p.ej. 'Costo Terreno Real', 'Total Costo Directo Construcción') — coincide exactamente con 'Concepto del Modelo' de Avance de Egresos. Es la llave de reconciliación por partida entre las dos hojas." },
+        "Proveedor o Destinatario": { "campo": "beneficiario_id", "tipo": "referencia", "resuelve": "tercero_por_nombre", "marca": { "es_proveedor": true } },
+        "Monto": { "campo": null, "tipo": "ignorar", "motivo": "Monto antes de IVA. 'Total Pago' es el monto efectivamente ejercido y el que reconcilia al centavo con Avance de Egresos; queda trazable en fuente_ref si hace falta desglosar." },
+        "IVA": { "campo": null, "tipo": "ignorar", "motivo": "Siempre 0 en los 30 archivos sintéticos (Manuel confirmó datos mínimos a propósito). Revisar cuando llegue el primer archivo real con IVA distinto de cero." },
+        "Total Pago": { "campo": "monto", "tipo": "dinero" },
+        "Fecha Solicitud": { "campo": "fecha", "tipo": "fecha_texto_iso" },
+        "Froma de Pago": { "campo": "forma_pago", "tipo": "catalogo", "catalogo": "forma_pago", "nota": "El typo 'Froma' es literal del archivo del cliente. La firma de layout lo exige tal cual — no se corrige aquí." },
+        "Datos Bancarios": { "campo": "cuenta_id", "tipo": "referencia", "resuelve": "cuenta_por_alias" },
+        "Fuente de Pago": { "campo": null, "tipo": "ignorar", "motivo": "Vacía en los 30 archivos sintéticos. Columna nueva de este formato (no existía en BD_Egresos) sin destino en el esquema todavía; revisar cuando llegue un archivo real con la columna poblada — puede requerir una migración SQL, ver task 021 §9." },
+        "Factura": { "campo": null, "tipo": "ignorar", "motivo": "Vacía en los 30 archivos sintéticos. Mismo tratamiento que Fuente de Pago." },
+        "Fecha": { "campo": null, "tipo": "ignorar", "motivo": "Vacía en los 30 archivos sintéticos y redundante con Fecha Solicitud, que sí se usa." }
+      },
+      "validaciones": [
+        { "regla": "no_nulo", "columnas": ["Total Pago", "Fecha Solicitud", "Partida Presupuestal"] }
+      ],
+      "nota_validacion_totales": "A diferencia de ahuehuetes_v1, aquí NO se fija un 'esperado' estático de suma_destino: cada uno de los 30 archivos mensuales trae un total distinto (es la mecánica de actualización mes a mes que este perfil existe para probar). La cifra de control se deriva en cada corrida leyendo 'Ejercido a la Fecha' de Avance de Egresos del MISMO archivo — ver la hoja Avance de Egresos más abajo y validacion/cifras_control_modelo_financiero_ai.json."
+    },
+
+    {
+      "hoja": "Conglomerado Ingresos",
+      "fila_encabezado": 3,
+      "destino_default": "canonico.pagos_recibidos",
+      "llave_negocio": "ingresos:{N°}",
+      "nota": "Encabezado real en la fila 4. A la derecha del ledger (columnas N-Q) hay un panel 'Resumen de Ingresos' por cliente — es un pivote de resumen, no parte del ledger, y no se mapea. 1,630 renglones verificados en San Jerónimo Mes 30, cero duplicados en 'N°'.",
+      "cuenta_default": "Fideicomiso 10395",
+      "cuenta_default_nota": "🚨 Asunción de negocio, no un hecho confirmado con el cliente (task 031, 5-sep-2026). Esta hoja NO trae columna de cuenta/banco por renglón en ninguno de los 30 archivos sintéticos (verificado programáticamente: 'Conglomerado Ingresos' solo trae N°, Cliente, Departamento, Importe, Tipo de Pago, Tipo de Ingreso, Tipo de Venta, Fecha de Pago, Mes y Año — ni 'Ingresos Por Fecha', 'Resumen de Ingresos' ni 'Flujo por Departamento' la traen tampoco). Se usa el mismo valor que 'Datos Bancarios' trae en el 100% de los renglones de 'Conglomerado de Gastos ' del mismo archivo — consistente con un fideicomiso inmobiliario que concentra tanto cobros como pagos. Ver pendientes_de_confirmar.",
+      "columnas": {
+        "N°": { "campo": "_id_fuente", "tipo": "entero" },
+        "Cliente": { "campo": "cliente_id", "tipo": "referencia", "resuelve": "tercero_por_nombre", "marca": { "es_cliente": true } },
+        "Departamento": {
+          "campo": "nota",
+          "tipo": "texto_diferido",
+          "motivo": "Es el número de unidad (entero 1-100 en los fixtures), no una etiqueta como 'PB-03'. Quién es la fuente de unidades_venta para este formato sigue sin decidirse — task 021 §11 punto 1: Lista de Precios vs Flujo por Departamento (esta última hoy oculta en el archivo). Resolverlo es condición para poder mapear unidades_venta y, con eso, resolver unidad_venta_id aquí. Mientras tanto se conserva el número crudo en 'nota' (formato 'Depto {n} — sin resolver a unidad_venta_id') para no perder el dato; unidad_venta_id queda null en todos los renglones de este perfil v1, a propósito, no por error."
+        },
+        "Importe": { "campo": "monto", "tipo": "dinero" },
+        "Tipo de Pago": { "campo": "concepto", "tipo": "catalogo", "catalogo": "concepto_cobro" },
+        "Tipo de Ingreso": { "campo": "forma_pago", "tipo": "catalogo", "catalogo": "forma_pago" },
+        "Tipo de Venta": { "campo": "canal", "tipo": "catalogo", "catalogo": "canal_venta" },
+        "Fecha de Pago": { "campo": "fecha_recibido", "tipo": "fecha_texto_iso" },
+        "Mes y Año": { "campo": null, "tipo": "ignorar", "motivo": "Derivable de Fecha de Pago, y vacía en los 30 archivos sintéticos." }
+      },
+      "validaciones": [
+        { "regla": "id_unico", "columna": "N°" },
+        { "regla": "no_nulo", "columnas": ["Importe", "Fecha de Pago", "Cliente"] }
+      ]
+    },
+
+    {
+      "hoja": "Avance de Egresos",
+      "destino_default": null,
+      "uso": "cifras_de_control",
+      "nota": "No se importa a canonico. Se lee para derivar las cifras de control de CADA corrida (ver validacion/cifras_control_modelo_financiero_ai.json) — reemplaza a la hoja P&L que tenía Ahuehuetes, que este formato no trae. Fila 6 es el encabezado ('N°','Partida','Concepto del Modelo','Presupuesto','Ejercido a la Fecha','% Avance','Por Ejercer','Sobrecosto'); filas 7 en adelante son un renglón por (partida, concepto), y la fila 'TOTAL' cierra la tabla.",
+      "nota_formulas": "🚨 Las columnas 'Partida' y 'Concepto del Modelo' son fórmulas que apuntan a la hoja 'Egresos Por Fecha' (p.ej. ='Egresos Por Fecha'!A22). En los 30 archivos sintéticos, generados y re-guardados con openpyxl sin abrir Excel de por medio, esas fórmulas perdieron su valor cacheado (openpyxl no recalcula al guardar) y se leen como null con data_only=True. La columna 'Ejercido a la Fecha' (numérica, escrita como valor literal, no fórmula) SÍ se lee bien siempre. El extractor de este perfil resuelve la etiqueta de cada fila siguiendo la fórmula hasta 'Egresos Por Fecha', que sí conserva valores literales. Un archivo real del cliente, abierto y guardado por Excel, no debería tener este problema — pero el extractor funciona igual en ambos casos."
+    }
+  ],
+
+  "catalogos": {
+    "forma_pago": {
+      "Efectivo": "efectivo",
+      "Transfer": "transferencia",
+      "Transferencia": "transferencia",
+      "Efectivo Dolares": "efectivo",
+      "Por Definir": null
+    },
+    "concepto_cobro": {
+      "Anticipo": "anticipo",
+      "Mensualidad": "mensualidad",
+      "Finiquito": "finiquito",
+      "Prestamo": "otro"
+    },
+    "canal_venta": {
+      "Propia": "propia",
+      "Broker": "broker"
+    }
+  },
+
+  "alias_cuentas": {
+    "Santander 3122": ["Santander 3122", "Cib 3122", "CIB 3122"],
+    "Santander 3123": ["Santander 3123", "Cib 3123", "CIB 3123"],
+    "Santander 3124": ["Santander 3124"],
+    "Santander 3840": ["CIB 3840", "Cib 3840"],
+    "Santander AHE": ["Santander AHE"],
+    "Desarrollos AHE": ["Desarrollos AHE", "Des AHE", "Des Ahe"],
+    "Desarrollos Riberalta": ["Des Rib"],
+    "Fideicomiso 10395": ["Fideicomiso 10395"],
+    "Fideicomiso 10752": ["Fideicomiso 10752"],
+    "Efectivo": ["Efectivo"],
+    "Proveedores": ["Proveedores"]
+  },
+  "alias_cuentas_nota": "Mismo catálogo que ahuehuetes_v1 — son cuentas de la misma organización (Riberalta), no del proyecto. Solo 'Fideicomiso 10395' se ejercita en los 30 archivos sintéticos de San Jerónimo; el resto queda disponible por si un archivo real de otro proyecto usa las mismas cuentas.",
+
+  "naturaleza_por_partida": {
+    "nota": "Distinto de ahuehuetes_v1: los nombres de partida de este formato no llevan espacios en varios casos ('TramitesyLicencias', no 'Tramites y Licencias'). Las llaves van sin acentos porque norm() los quita (NFKD) antes de comparar — 'marketingycomerzializacion', no '...ción'. Mapeo propio, ver etl_modelo_financiero_ai.py::naturaleza_de.",
+    "terreno": "terreno",
+    "obra": "costo_duro",
+    "tramitesylicencias": "costo_blando",
+    "marketingycomerzializacion": "comercializacion",
+    "estudiosyproyectos": "costo_blando",
+    "imprevistos": "costo_blando",
+    "gestion inmobiliaria": "costo_blando",
+    "gastos legales y notariales": "costo_blando",
+    "ventas": "comercializacion",
+    "gasto financiero": "financiamiento"
+  },
+
+  "pendientes_de_confirmar": [
+    "Si 'Conglomerado Ingresos' siempre entra a la misma cuenta que 'Conglomerado de Gastos' saca (cuenta_default = 'Fideicomiso 10395', task 031, 5-sep-2026), o si un archivo real trae más de una cuenta receptora de cobros. Mientras no haya evidencia de lo contrario, se asume una sola cuenta por proyecto.",
+    "Quién es la fuente de unidades_venta: Lista de Precios vs Flujo por Departamento (task 021 §11, punto 1). Bloquea resolver unidad_venta_id en Conglomerado Ingresos.",
+    "Si 'Fuente de Pago' y 'Factura' (vacías en los 30 archivos sintéticos) traen dato en un archivo real, y si eso requiere columnas nuevas en canonico.gastos.",
+    "Si el IVA es distinto de cero en un archivo real — hoy siempre 0, así que Monto y Total Pago coinciden y la diferencia nunca se probó.",
+    "El catálogo oficial de partidas de este formato: los 9 nombres verificados aquí salen de los fixtures sintéticos de un solo proyecto (San Jerónimo). Cuando entre un segundo proyecto real, confirmar si el set de partidas es estable entre proyectos o varía."
+  ]
+}
