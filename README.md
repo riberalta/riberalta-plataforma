@@ -8,7 +8,7 @@ documentos y un asistente que contesta con cifras citadas.
 | | |
 |---|---|
 | **App** | Next.js 16 + React 19 + Tailwind 4 → **Vercel** |
-| **Datos** | Postgres 15 en **Supabase** (base, Auth, Storage, `pg_cron`, `vault`) |
+| **Datos** | Postgres 17 en **Supabase** (base, Auth, Storage, `pg_cron`, `vault`) |
 | **IA** | **OpenRouter** (transcripción, extracción con cita, asistente) |
 | **Código** | **GitHub** (`main` = producción; cada PR = versión de ensayo) |
 

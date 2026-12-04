@@ -18,7 +18,7 @@ confirmación humana) y un asistente que contesta con cifras citadas.
 
 - **App:** Next.js 16 (App Router, Server Actions) + React 19 + Tailwind 4, en la
   raíz del repo. Se despliega en **Vercel**.
-- **Datos:** Postgres 15 en **Supabase** (base, Storage, Auth, `pg_cron`, `vault`).
+- **Datos:** Postgres 17 en **Supabase** (las pruebas y la base desechable corren en 15+) (base, Storage, Auth, `pg_cron`, `vault`).
   Esquemas `canonico` (hechos aprobados), `ingesta` (staging y documentos) y
   `lectura` (vistas: toda métrica se calcula aquí).
 - **Cliente de base:** Drizzle ORM, **solo como cliente** (ver reglas).
