@@ -538,3 +538,14 @@ cuerpos en vez de torres. Se diseña para eso desde la Fase 4.
 | 6 | | Sonnet | Opus | pendiente |
 | 7 | `fase-066-7-integracion` (desde 09ed951), sin PR; sin migración | Sonnet | Opus | hecha 5-dic; revisión Opus pendiente; **la rama no se publica** (historia con geometría real, ver Fase 6) |
 | 8 | | sesión principal | — | pendiente |
+
+## Resultado de la Fase 8 · evaluación final (5-dic-2026, sesión principal)
+
+- CI local sobre la rama integrada: `typecheck`, `lint`, `pruebas:puras` y `build` en verde (0 fallas).
+- Revisión de código completa (`/code-review high`, 85 archivos): 5 hallazgos; 4 corregidos (aportadas con plan ocultas en cobranza, comentarios falsos sobre desplegar antes de la 051, `--simular` sin validar naturaleza, documento por hash sin acotar al proyecto) y 1 como deuda (el layout lee las geometrías completas).
+- Compuerta de cifras de control de RD71 en la desechable: 37 unidades idénticas a la conciliación, delta 0.00. Suma de `por_cobrar` de la cobranza = `v_valor_proyecto.por_cobrar`.
+- `pruebas:alcance`: verde sin RD71; con RD71 cargado, solo las 7 fallas de conteo fijo del montaje (no de aislamiento).
+- Navegador (arnés temporal sin versionar, contra la desechable con RD71): 37/37 unidades dibujadas y cruce vacío; `?unidad=8a` abre 8A con su ficha; Escape cierra y devuelve el foco; capa Cobranza (la aportada con plan muestra su avance); 3D sin errores de consola; móvil correcto; usuario de otra organización → `sin_fachada`; `ubicacion_de_unidad` con clave numérica no la devuelve.
+- No verificado: login real (requiere un Supabase de pruebas), subida de medios a Storage, asistente con el modelo real (OpenRouter).
+- Historia: esta rama `task-066-rd71-fachada` es un solo commit sobre `origin/main` con el árbol final (sin la geometría real ni cifras de RD71 en ninguna versión). Las ramas `fase-066-*` conservan la historia completa **y no se publican**.
+- Pendiente con aprobación de una persona: repo privado; aplicar 050/051/052 en producción con respaldo (medir antes la utilidad de San Jerónimo por la 052) y `db:pull`; cargar RD71 y su fachada en producción; luego PR → CI → ensayo de Vercel → merge.
