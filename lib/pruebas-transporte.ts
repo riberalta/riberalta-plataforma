@@ -73,6 +73,7 @@ const CONTROL = {
   unidades_fisicas: 32,
   disponibles: 4,
   apartadas: 0,
+  aportadas: 0,
   vendidas: 26,
   pct_vendido: 86.67,
   m2_totales: 4068.3551,
@@ -164,7 +165,7 @@ async function main(): Promise<void> {
   // B — SQL crudo, sin constructor de consultas ni mapeo
   // -------------------------------------------------------------------------
   const crudo = await db.execute<Record<string, unknown>>(sql`
-    select unidades_venta, unidades_fisicas, disponibles, apartadas, vendidas,
+    select unidades_venta, unidades_fisicas, disponibles, apartadas, aportadas, vendidas,
            pct_vendido, m2_totales, precio_m2_ponderado
       from lectura.v_inventario
      where proyecto_id = ${id}
@@ -182,6 +183,7 @@ async function main(): Promise<void> {
     "unidades_fisicas",
     "disponibles",
     "apartadas",
+    "aportadas",
     "vendidas",
     "pct_vendido",
     "m2_totales",
@@ -200,6 +202,8 @@ async function main(): Promise<void> {
   );
   comparar("disponibles", CONTROL.disponibles, inventario.disponibles);
   comparar("apartadas", CONTROL.apartadas, inventario.apartadas);
+  // Migración 050: requiere la 050 aplicada; Ahuehuetes no tiene permutas.
+  comparar("aportadas", CONTROL.aportadas, inventario.aportadas);
   comparar("vendidas", CONTROL.vendidas, inventario.vendidas);
   // Las tres siguientes se comparan con tolerancia al último decimal anotado en
   // el task; el valor de la vista trae más precisión.
@@ -665,6 +669,12 @@ async function main(): Promise<void> {
     0.005,
   );
 
+  // Migración 050: Ahuehuetes no tiene pagos en especie.
+  comparar(
+    "cobrado_especie: ninguna unidad lo trae",
+    0,
+    unidadesCobranza.filter((u) => u.cobrado_especie !== 0).length,
+  );
   const sobrepagos = unidadesCobranza.filter((u) => esSobrepago(u.por_cobrar));
   comparar("unidades con sobrepago", 5, sobrepagos.length);
   // ⚠️ `>= 100` y no `> 100`, y la diferencia enseña algo del dato:

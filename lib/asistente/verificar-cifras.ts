@@ -72,6 +72,18 @@ export function respaldoDeResultados(resultadosJson: readonly string[]): Set<str
   return respaldo;
 }
 
+/** Lo que devolvió una herramienta, y si su resultado puede respaldar cifras. */
+export type ResultadoDeHerramienta = { resultado: string; sinRespaldoDeCifras?: boolean };
+
+/**
+ * Como `respaldoDeResultados`, pero deja fuera los resultados de herramientas
+ * marcadas `sinRespaldoDeCifras` (p. ej. `ubicacion_de_unidad`): lo que traen no
+ * son cifras financieras y no debe poder respaldar un monto.
+ */
+export function respaldoDeLlamadas(llamadas: readonly ResultadoDeHerramienta[]): Set<string> {
+  return respaldoDeResultados(llamadas.filter((l) => !l.sinRespaldoDeCifras).map((l) => l.resultado));
+}
+
 /** Las cifras que el usuario (o una respuesta ya verificada) escribió: repetirlas no es inventarlas. */
 export function respaldoDeTextos(textos: readonly string[]): Set<string> {
   return new Set(textos.flatMap(cifrasDelTexto));

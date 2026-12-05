@@ -4,6 +4,7 @@ const estilos = {
   vendida: "border-success/30 bg-success/12 text-success",
   apartada: "border-warning/30 bg-warning/12 text-warning",
   disponible: "border-border bg-muted-foreground/10 text-muted-foreground",
+  aportada: "border-info/30 bg-info/12 text-info",
   revision: "border-info/30 bg-info/12 text-info",
   vencida: "border-destructive/35 bg-destructive/14 text-destructive",
   solido: "border-transparent bg-destructive text-primary-foreground",

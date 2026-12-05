@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "altura_nivel": 3,
+  "niveles": [{ "nivel": 1 }, { "nivel": 2 }, { "nivel": 3 }, { "nivel": 4, "etiqueta": "Último" }],
+  "cuerpos": [
+    { "id": "X", "nombre": "Torre X", "ancla": "der", "azotea": "Azotea de ejemplo", "planta": { "x": 2, "z": 0, "frente": 10, "fondo": 15, "giro": 0 } },
+    { "id": "Y", "nombre": "Torre Y", "ancla": "izq", "planta": { "x": 14, "z": 0, "frente": 10, "fondo": 15 } },
+    { "id": "Z", "nombre": "Torre Z", "ancla": "izq", "planta": { "x": 8, "z": -20, "frente": 12, "fondo": 10, "giro": 10 } }
+  ],
+  "unidades": {
+    "X1-1": { "cuerpo": "X", "nivel": 1, "orden": 0, "volado": "izq" },
+    "X2-1": { "cuerpo": "X", "nivel": 2, "orden": 0, "volado": "izq" },
+    "X2-2": { "cuerpo": "X", "nivel": 2, "orden": 1, "volado": "der" },
+    "X3-1": { "cuerpo": "X", "nivel": 3, "orden": 0, "volado": "izq" },
+    "Y1-1": { "cuerpo": "Y", "nivel": 1, "orden": 0, "volado": "der" },
+    "Y2-1": { "cuerpo": "Y", "nivel": 2, "orden": 0, "volado": "der" },
+    "Y4-1": { "cuerpo": "Y", "nivel": 4, "orden": 0, "volado": "der", "nota": "Penthouse de ejemplo" },
+    "Z1-1": { "cuerpo": "Z", "nivel": 1, "orden": 0, "volado": "der" },
+    "Z2-1": { "cuerpo": "Z", "nivel": 2, "orden": 0, "volado": "der" }
+  },
+  "contexto": {
+    "predio": [[0, 20], [30, 20], [30, -25], [0, -25]],
+    "calles": [
+      { "nombre": "Calle Uno", "en": [15, 25], "rumbo": 0 },
+      { "nombre": "Calle Dos", "en": [15, -30], "rumbo": 0 }
+    ],
+    "arbolado": { "hilera": { "z": 30, "x0": -5, "x1": 35, "cada": 10 } }
+  },
+  "medios": {
+    "portada": "fachada/ejemplo.jpg",
+    "vistas": [{ "id": "vista-ejemplo", "ruta": "fachada/ejemplo.jpg", "nivel": 4, "cuerpos": ["X", "Y"], "hacia": "Parque de ejemplo" }]
+  }
+}

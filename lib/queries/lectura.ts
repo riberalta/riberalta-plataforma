@@ -97,6 +97,8 @@ export type InventarioProyecto = {
   disponibles: number;
   apartadas: number;
   vendidas: number;
+  /** Migración 050: unidades dadas en permuta. Cubeta propia, no suma a las demás. */
+  aportadas: number;
   pct_vendido: number | null;
   m2_totales: number | null;
   /**
@@ -173,6 +175,7 @@ export async function inventarioDeProyectos(
     disponibles: numero(fila.disponibles),
     apartadas: numero(fila.apartadas),
     vendidas: numero(fila.vendidas),
+    aportadas: numero(fila.aportadas),
     pct_vendido: numeroONull(fila.pctVendido),
     m2_totales: numeroONull(fila.m2Totales),
     precio_m2_ponderado: numeroONull(fila.precioM2Ponderado),
@@ -237,14 +240,19 @@ export async function pylDelProyecto(
  * ===========================================================================
  */
 
-/** Los seis valores de `canonico.estatus_venta`. `cancelada` no aparece hoy. */
+/**
+ * Los siete valores de `canonico.estatus_venta`. `cancelada` no aparece hoy.
+ * `aportada` (migración 050, task 066) es la unidad dada en permuta: no está a
+ * la venta, no es caja y no tiene nada por cobrar.
+ */
 export type EstatusVenta =
   | "disponible"
   | "apartada"
   | "vendida"
   | "escriturada"
   | "finiquitada"
-  | "cancelada";
+  | "cancelada"
+  | "aportada";
 
 /** Los dos de `canonico.canal_venta`. El wireframe escribe "Directo": no existe. */
 export type CanalVenta = "propia" | "broker";
@@ -483,6 +491,8 @@ export type PagoRastreado = {
   perfil_mapeo: string | null;
   perfil_version: number | null;
   business_key: string;
+  /** 052: cómo se recibió (transferencia, efectivo…, o especie/permuta: no es caja). Null si no se capturó. */
+  forma_pago: string | null;
 };
 
 /**
@@ -526,6 +536,7 @@ export async function trazabilidadDeCobranzaDeUnidad(
       fila.businessKey,
       "v_trazabilidad_cobranza.business_key",
     ),
+    forma_pago: fila.formaPago,
   }));
 }
 
@@ -1297,6 +1308,12 @@ export type UnidadDeCobranza = {
   diferencia: number | null;
   /** Hay un PDF con categoría `documento` en el expediente de la unidad. */
   tiene_contrato: boolean;
+  /**
+   * Migración 050. Lo recibido en especie o permuta (no es caja): `cobrado` es
+   * solo caja, y `avance_pct`, `diferencia` y `por_cobrar` ya lo cuentan.
+   * `cobrado + cobrado_especie + por_cobrar = precio_lista`.
+   */
+  cobrado_especie: number;
 };
 
 /**
@@ -1335,6 +1352,7 @@ export async function cobranzaPorUnidad(
     debia_a_hoy: numeroONull(fila.debiaAHoy),
     diferencia: numeroONull(fila.diferencia),
     tiene_contrato: fila.tieneContrato === true,
+    cobrado_especie: numero(fila.cobradoEspecie),
   }));
 }
 

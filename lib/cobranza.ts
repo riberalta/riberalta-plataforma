@@ -54,11 +54,43 @@ import { quitarAcentos } from "./texto.ts";
  * Es regla de presentación y no de datos, y por eso vive aquí y no en la vista:
  * `v_cobranza_unidad` tiene que poder responder por las 30.
  */
+/**
+ * Estatus que NO tienen venta registrada: `disponible` y `cancelada`
+ * (migración 009/013). `aportada` (050, task 066) no está aquí a propósito:
+ * depende de si tiene plan de pagos (ver `conVentaRegistrada`).
+ */
+export const ESTATUS_SIN_VENTA: readonly string[] = ["disponible", "cancelada"];
+
+/**
+ * Formas de pago que NO son caja (migración 050): valor recibido en especie o
+ * por permuta. Espejo de `coalesce(forma_pago, '') not in ('especie','permuta')`
+ * que filtran `v_unidades.cobrado`, `v_cobranza`, `v_cobranza_mensual`,
+ * `v_flujo_mensual` y `v_caja_por_cuenta`. La aplicación no suma con esto
+ * (regla 2): sirve para etiquetar y para que la prueba pura ancle el criterio.
+ */
+export const FORMAS_DE_PAGO_SIN_CAJA: readonly string[] = ["especie", "permuta"];
+
+export function esPagoEnCaja(formaPago: string | null | undefined): boolean {
+  return !FORMAS_DE_PAGO_SIN_CAJA.includes(formaPago ?? "");
+}
+
+/**
+ * 🚨 Una unidad `aportada` es una permuta: el dueño del terreno la recibe a
+ * cambio del terreno. Si NO tiene plan de pagos (`pactado_total` null en
+ * `v_cobranza_unidad`: "no se sabe", no "no debía nada") no hay comprador que
+ * pague ni nada por cobrar, y dejarla en la tabla la mostraría como una venta
+ * con cero avance: se excluye. Pero una aportada CON plan (permuta con pago
+ * complementario, como la 8A de RD71) sí tiene `por_cobrar > 0` en la vista y
+ * `v_valor_proyecto.por_cobrar` la suma: tiene que estar en la tabla y en la
+ * herramienta del asistente, o la tabla no cuadra con el total.
+ */
 export function conVentaRegistrada(
   unidades: readonly UnidadDeCobranza[],
 ): UnidadDeCobranza[] {
   return unidades.filter(
-    (u) => u.estatus !== "disponible" && u.estatus !== "cancelada",
+    (u) =>
+      !ESTATUS_SIN_VENTA.includes(u.estatus) &&
+      !(u.estatus === "aportada" && u.pactado_total === null),
   );
 }
 
@@ -375,6 +407,8 @@ export type TotalDeUnidades = {
   /** null si alguna unidad visible no tiene precio: no se suma a medias. */
   precio_lista: number | null;
   cobrado: number;
+  /** Σ `cobrado_especie` (migración 050). */
+  cobrado_especie: number;
   /**
    * Solo lo que se debe (`por_cobrar` > 0). Un sobrepago no es un abono a la
    * deuda de otra unidad: restarlo escondería cartera real (code review 055).
@@ -406,6 +440,7 @@ export type TotalDeUnidades = {
 export function totalDeUnidades(unidades: readonly UnidadDeCobranza[]): TotalDeUnidades {
   let precio: number | null = 0;
   let cobrado = 0;
+  let especie = 0;
   let porCobrar: number | null = 0;
   let sobrepagos = 0;
   let debia: number | null = null;
@@ -414,6 +449,7 @@ export function totalDeUnidades(unidades: readonly UnidadDeCobranza[]): TotalDeU
   for (const u of unidades) {
     precio = precio === null || u.precio_lista === null ? null : precio + aCentavos(u.precio_lista);
     cobrado += aCentavos(u.cobrado);
+    especie += aCentavos(u.cobrado_especie);
     if (u.por_cobrar !== null && u.por_cobrar < 0) sobrepagos -= aCentavos(u.por_cobrar);
     else porCobrar = porCobrar === null || u.por_cobrar === null ? null : porCobrar + aCentavos(u.por_cobrar);
     if (u.debia_a_hoy !== null) debia = (debia ?? 0) + aCentavos(u.debia_a_hoy);
@@ -423,6 +459,7 @@ export function totalDeUnidades(unidades: readonly UnidadDeCobranza[]): TotalDeU
   return {
     precio_lista: precio === null ? null : aPesos(precio),
     cobrado: aPesos(cobrado),
+    cobrado_especie: aPesos(especie),
     por_cobrar: porCobrar === null ? null : aPesos(porCobrar),
     sobrepagos: aPesos(sobrepagos),
     debia_a_hoy: debia === null ? null : aPesos(debia),
@@ -498,7 +535,15 @@ export const COLUMNAS_UNIDADES = [
   "debia_a_hoy",
   "diferencia",
   "avance_pct",
+  // Migración 050: lo recibido en especie/permuta. `cobrado` es solo caja.
+  // Al final para no mover las demás columnas; en el CSV va siempre.
+  "cobrado_especie",
 ] as const;
+
+/** ¿Alguna unidad recibió algo en especie? Decide si la tabla pinta "En especie". */
+export function hayEspecie(unidades: readonly UnidadDeCobranza[]): boolean {
+  return unidades.some((u) => u.cobrado_especie > 0);
+}
 
 /**
  * El archivo con el que se concilia.
@@ -597,6 +642,7 @@ export function csvDeCobranza(
         numero(u.debia_a_hoy),
         numero(u.diferencia),
         numero(u.avance_pct),
+        numero(u.cobrado_especie),
       ].join(","),
     ),
   ];

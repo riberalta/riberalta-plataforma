@@ -9,6 +9,7 @@ import {
 } from "@/components/chrome";
 import { ProyectoEnEncabezado } from "@/components/chrome/proyecto-en-encabezado";
 import { navegacionPara } from "@/lib/navegacion";
+import { proyectosConFachada } from "@/lib/queries/fachada";
 import { proyectosVisibles } from "@/lib/queries/tenancy";
 import { requiereSesion } from "@/lib/usuario";
 
@@ -44,14 +45,20 @@ export default async function LayoutProtegido({
     proyectos.find((proyecto) => proyecto.id === preferido) ??
     proyectos[0];
 
+  // Task 066: "Fachada" solo aparece en los proyectos que tienen geometría.
+  const conFachada = await proyectosConFachada(alcance);
+
   const grupos = activo
-    ? navegacionPara(activo.id, activo.rolProyecto, usuario.rol)
+    ? navegacionPara(activo.id, activo.rolProyecto, usuario.rol, {}, { fachada: conFachada.has(activo.id) })
     : [];
   // Task 050: este layout NO se vuelve a renderizar al navegar en el cliente,
   // así que se arma el menú (y el rol) de cada proyecto visible y el cliente
   // escoge el de la URL viva. Cada proyecto es independiente: su menú, su rol.
   const gruposPorProyecto = Object.fromEntries(
-    proyectos.map((p) => [p.id, navegacionPara(p.id, p.rolProyecto, usuario.rol)]),
+    proyectos.map((p) => [
+      p.id,
+      navegacionPara(p.id, p.rolProyecto, usuario.rol, {}, { fachada: conFachada.has(p.id) }),
+    ]),
   );
   const rolPorProyecto = Object.fromEntries(proyectos.map((p) => [p.id, p.rolProyecto]));
 

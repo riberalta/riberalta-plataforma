@@ -11,6 +11,7 @@ import {
 import { EnlaceUnidad, rutaDeUnidad } from "@/components/ui/enlace-unidad";
 import {
   claseDeDiferencia,
+  hayEspecie,
   esSobrepago,
   totalDeUnidades,
   type ClaseDeDiferencia,
@@ -99,6 +100,8 @@ export function TablaUnidades({
   // Task 055: total de las unidades que se ven. Sin avance %: sería una métrica
   // nueva, no una suma.
   const total = totalDeUnidades(unidades);
+  // Migración 050: la columna solo aparece si alguna unidad recibió especie.
+  const conEspecie = hayEspecie(unidades);
 
   return (
     <div className="space-y-2">
@@ -110,6 +113,7 @@ export function TablaUnidades({
             <Th>Contrato</Th>
             <Th className="text-right">Precio lista</Th>
             <Th className="text-right">Cobrado</Th>
+            {conEspecie && <Th className="text-right">En especie</Th>}
             <Th className="text-right">Debía a hoy</Th>
             <Th className="text-right">Atraso / adelanto</Th>
             <Th className="text-right">Por cobrar</Th>
@@ -180,6 +184,11 @@ export function TablaUnidades({
                     : formatoMoneda(unidad.precio_lista)}
                 </Td>
                 <Td className="num text-right">{formatoMoneda(unidad.cobrado)}</Td>
+                {conEspecie && (
+                  <Td className="num text-right">
+                    {unidad.cobrado_especie > 0 ? formatoMoneda(unidad.cobrado_especie) : GUION}
+                  </Td>
+                )}
                 <Td
                   className="num text-right"
                   title={unidad.debia_a_hoy === null ? SIN_PLAN : undefined}
@@ -224,6 +233,9 @@ export function TablaUnidades({
               {total.precio_lista === null ? GUION : formatoMoneda(total.precio_lista)}
             </Td>
             <Td className="num text-right">{formatoMoneda(total.cobrado)}</Td>
+            {conEspecie && (
+              <Td className="num text-right">{formatoMoneda(total.cobrado_especie)}</Td>
+            )}
             <Td
               className="num text-right"
               title={total.debia_a_hoy === null ? SIN_PLAN : undefined}

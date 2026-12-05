@@ -1,0 +1,49 @@
+{
+  "Config": [
+    { "clave": "nombre", "valor": "Torre Sintética", "nota": "" },
+    { "clave": "ubicacion", "valor": "Calle Inventada 1, Colonia Ficticia, Ciudad de Prueba", "nota": "" },
+    { "clave": "unidades_total", "valor": "6", "nota": "" },
+    { "clave": "tipo_cambio", "valor": "19", "nota": "" },
+    { "clave": "corte", "valor": "2026-10-31", "nota": "" }
+  ],
+  "Unidades": [
+    { "etiqueta": "X1", "torre": "A", "nivel": 1, "m2int_contrato": 100.5, "m2ext_contrato": 20, "m2int_diseno": 101.25, "m2ext_diseno": 19.5, "precio": 10000000, "estatus": "vendida", "cliente": "Comprador Uno", "fecha_contrato": "2026-01-15", "nota_legal": "Contrato firmado (ficticio)" },
+    { "etiqueta": "X2-1", "torre": "A", "nivel": 2, "m2int_contrato": 80.75, "m2ext_contrato": 0, "m2int_diseno": 80, "m2ext_diseno": 0, "precio": 7654321.09, "estatus": "vendida", "cliente": "Comprador Dos", "fecha_contrato": "2026-02-20", "nota_legal": "" },
+    { "etiqueta": "X2-2", "torre": "A", "nivel": 2, "m2int_contrato": 60.1, "m2ext_contrato": 10.3, "m2int_diseno": 60, "m2ext_diseno": 10, "precio": 5500000.5, "estatus": "apartada", "cliente": "", "fecha_contrato": "", "nota_legal": "" },
+    { "etiqueta": "X3", "torre": "A", "nivel": 3, "m2int_contrato": 120, "m2ext_contrato": 35.55, "m2int_diseno": 120, "m2ext_diseno": 35, "precio": 12000000, "estatus": "aportada", "cliente": "Comprador Cuatro", "fecha_contrato": "", "nota_legal": "Aportada en permuta (ficticio)" },
+    { "etiqueta": "Y1", "torre": "B", "nivel": 1, "m2int_contrato": 90, "m2ext_contrato": 15, "m2int_diseno": 90, "m2ext_diseno": 15, "precio": null, "estatus": "disponible", "cliente": "", "fecha_contrato": "", "nota_legal": "" },
+    { "etiqueta": "Y2", "torre": "B", "nivel": 2, "m2int_contrato": 95.4, "m2ext_contrato": 12.08, "m2int_diseno": 95, "m2ext_diseno": 12, "precio": 9876543.21, "estatus": "vendida", "cliente": "Comprador Dos", "fecha_contrato": "2026-03-10", "nota_legal": "" }
+  ],
+  "Presupuesto": [
+    { "partida": "Terreno", "monto": 1000000.25 },
+    { "partida": "Proyecto ejecutivo", "monto": 200000 },
+    { "partida": "Trámites y licencias", "monto": 300000.5 },
+    { "partida": "Construcción", "monto": 4000000 },
+    { "partida": "Construcción deptos (X1, X2)", "monto": 500000.75 },
+    { "partida": "Gastos generales / imprevistos", "monto": 600000 },
+    { "partida": "Gastos de administración", "monto": 700000 },
+    { "partida": "Decoración y equipamiento", "monto": 80000.1 },
+    { "partida": "Comisiones de venta", "monto": 90000 },
+    { "partida": "Branding y publicidad", "monto": 10000 },
+    { "partida": "Impuestos", "monto": 370000 },
+    { "partida": "Préstamos y desinversiones", "monto": 1430000.99 }
+  ],
+  "Plan_Contrato": [
+    { "unidad": "X2-1", "fecha": "2026-10-15", "monto": 1000000, "concepto": "Pagado acumulado (estado de cuenta)", "moneda": "MXN", "monto_original": "" },
+    { "unidad": "X2-1", "fecha": "2026-11-30", "monto": 500000.5, "concepto": "Pago re-proyectado 1", "moneda": "MXN", "monto_original": 500000.5 },
+    { "unidad": "X2-1", "fecha": "2026-12-31", "monto": 380000, "concepto": "Pago re-proyectado 2", "moneda": "USD", "monto_original": 20000 },
+    { "unidad": "X2-1", "fecha": "2028-07-01", "monto": 5774320.59, "concepto": "Escrituración", "moneda": "MXN", "monto_original": 5774320.59 },
+    { "unidad": "Y2", "fecha": "2026-11-30", "monto": 250000.25, "concepto": "Pago re-proyectado 1", "moneda": "MXN", "monto_original": 250000.25 },
+    { "unidad": "Y2", "fecha": "2028-07-01", "monto": 9626542.96, "concepto": "Escrituración", "moneda": "MXN", "monto_original": 9626542.96 }
+  ],
+  "Pagos_Recibidos": [
+    { "unidad": "X2-1", "monto": 1000000, "fecha_pago": "2026-01-10", "forma_pago": "Transferencia", "cuenta": "Transferencia", "referencia": "Anticipo", "nota": "", "tipo": "" },
+    { "unidad": "X2-1", "monto": 250000.5, "fecha_pago": "2026-02-10", "forma_pago": "Efectivo", "cuenta": "Efectivo", "referencia": "Mensualidad", "nota": "", "tipo": "" },
+    { "unidad": "X2-1", "monto": 250000.5, "fecha_pago": "2026-02-10", "forma_pago": "Efectivo", "cuenta": "Efectivo", "referencia": "Mensualidad", "nota": "", "tipo": "" },
+    { "unidad": "Y2", "monto": 3000000, "fecha_pago": "2026-03-01", "forma_pago": "Transferencia / Cheque", "cuenta": "Transferencia / Cheque", "referencia": "Anticipo", "nota": "dos medios", "tipo": "" },
+    { "unidad": "Y2", "monto": -500000, "fecha_pago": "2026-04-01", "forma_pago": "Transferencia", "cuenta": "Transferencia", "referencia": "Devolución · venta cancelada (Comprador Cinco)", "nota": "", "tipo": "" },
+    { "unidad": "X1", "monto": 2000000, "fecha_pago": "2026-05-01", "forma_pago": "Cheque", "cuenta": "Cheque", "referencia": "Anticipo", "nota": "", "tipo": "" },
+    { "unidad": "X1", "monto": 1500000, "fecha_pago": "2026-06-01", "forma_pago": "En especie", "cuenta": "En especie", "referencia": "Pago en especie · obra de prueba", "nota": "", "tipo": "especie" },
+    { "unidad": "X3", "monto": 700000, "fecha_pago": "2026-07-01", "forma_pago": "Efectivo", "cuenta": "Efectivo", "referencia": "Construcción interior", "nota": "", "tipo": "aportacion" }
+  ]
+}

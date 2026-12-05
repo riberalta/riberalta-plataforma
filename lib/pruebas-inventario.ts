@@ -24,6 +24,7 @@ import {
   SIN_CANAL,
   type FiltrosInventario,
 } from "./inventario.ts";
+import { etiquetaEstatus, varianteEstatus } from "./etiquetas.ts";
 import type { UnidadDeVenta } from "./queries/lectura.ts";
 
 const fallas: string[] = [];
@@ -241,6 +242,35 @@ check("vendida con fecha: bloqueada", escrituraBloqueada("vendida", "2027-12-15"
 check("escriturada sin fecha: bloqueada", escrituraBloqueada("escriturada", null), true);
 check("finiquitada sin fecha: bloqueada", escrituraBloqueada("finiquitada", null), true);
 check("disponible: se puede capturar", escrituraBloqueada("disponible", null), false);
+
+// -- Aportada (permuta, migración 050 / task 066) -----------------------------
+// Una unidad dada en permuta no está a la venta: ni disponible, ni vendida. Si
+// alguien la mapea a la cubeta de disponible, el mosaico la ofrece a la venta.
+check("aportada: no se pinta como disponible", varianteEstatus("aportada") === varianteEstatus("disponible"), false);
+check("aportada: no se pinta como vendida", varianteEstatus("aportada") === varianteEstatus("vendida"), false);
+check("aportada: etiqueta legible", etiquetaEstatus("aportada"), "aportada (permuta)");
+check("aportada: no bloquea la escrituración por estatus", escrituraBloqueada("aportada", null), false);
+
+const conAportada = [
+  unidad({ etiqueta: "D", estatus: "disponible" }),
+  unidad({ etiqueta: "P", estatus: "aportada" }),
+  unidad({ etiqueta: "V", estatus: "vendida" }),
+];
+check(
+  "filtrar por estatus aportada deja solo las aportadas",
+  etiquetas(aplicarFiltros(conAportada, con({ estatus: "aportada" }))),
+  "P",
+);
+check(
+  "filtrar por disponible no arrastra a las aportadas",
+  etiquetas(aplicarFiltros(conAportada, con({ estatus: "disponible" }))),
+  "D",
+);
+check(
+  "el estatus aportada hace ida y vuelta por la URL",
+  leerFiltros({ estatus: "aportada" }).estatus,
+  "aportada",
+);
 
 if (fallas.length) {
   console.log(`\n  ${fallas.length} falla(s):\n`);
