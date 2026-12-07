@@ -176,7 +176,7 @@ export function crearMotor3D(
   const calles = callesDe(contexto).map((c) => {
     const lienzo = document.createElement("canvas");
     const ctx2d = lienzo.getContext("2d");
-    const fuente = "600 64px system-ui, sans-serif";
+    const fuente = "700 72px system-ui, sans-serif";
     let ancho = 512;
     if (ctx2d) {
       ctx2d.font = fuente;
@@ -186,9 +186,15 @@ export function crearMotor3D(
     lienzo.height = 100;
     const textura = new THREE.CanvasTexture(lienzo);
     textura.colorSpace = THREE.SRGBColorSpace;
-    const alto = 3;
+    // Acostado sobre el suelo, el texto se ve en ángulo rasante: sin filtrado anisotrópico
+    // los mipmaps lo borran por completo en la vista de conjunto.
+    textura.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    // Alfa premultiplicado: el fondo transparente del lienzo es negro, y al promediar los
+    // mipmaps sin premultiplicar la tinta se oscurece hasta perderse en modo oscuro.
+    textura.premultiplyAlpha = true;
+    const alto = 4;
     const geo = new THREE.PlaneGeometry((alto * ancho) / 100, alto);
-    const mat = new THREE.MeshBasicMaterial({ map: textura, transparent: true, depthWrite: false });
+    const mat = new THREE.MeshBasicMaterial({ map: textura, transparent: true, premultipliedAlpha: true, depthWrite: false });
     const malla = new THREE.Mesh(geo, mat);
     // Acostado (normal hacia arriba) y girado por el rumbo: el texto corre hacia (cos r, sin r) en (x, z).
     malla.rotation.order = "YXZ";
@@ -196,10 +202,14 @@ export function crearMotor3D(
     malla.rotation.y = -THREE.MathUtils.degToRad(c.rumbo);
     malla.position.set(c.x, 0.05, c.z);
     contextoGrupo.add(malla);
-    // El encuadre incluye la calle (el texto mide `ancho / 100 * alto` metros de largo).
+    // El encuadre incluye la calle: los extremos del texto (mide `ancho / 100 * alto` metros)
+    // a lo largo de su rumbo, más medio alto hacia cada lado.
     const media = (alto * ancho) / 100 / 2;
-    limites.expandByPoint(new THREE.Vector3(c.x - media, 0, c.z - media));
-    limites.expandByPoint(new THREE.Vector3(c.x + media, 0, c.z + media));
+    const r = THREE.MathUtils.degToRad(c.rumbo);
+    const [dx, dz] = [Math.cos(r), Math.sin(r)];
+    for (const s of [-1, 1])
+      for (const t of [-1, 1])
+        limites.expandByPoint(new THREE.Vector3(c.x + s * media * dx - t * (alto / 2) * dz, 0, c.z + s * media * dz + t * (alto / 2) * dx));
     ctxGeometrias.push(geo);
     ctxMateriales.push(mat);
     ctxTexturas.push(textura);
@@ -232,7 +242,8 @@ export function crearMotor3D(
       copaMat.color.copy(copa);
       ultimaCopa = copa.getHex();
     }
-    const tinta = mfg.getStyle();
+    // Los nombres de calle van con el color de texto principal: acostados y lejos, el gris tenue no se leía.
+    const tinta = colorDelTema("--foreground").getStyle();
     if (tinta === ultimaTinta) return;
     ultimaTinta = tinta;
     for (const k of calles) {
@@ -248,19 +259,42 @@ export function crearMotor3D(
   };
   pintarContexto();
   escena.updateMatrixWorld(true);
-  // Encuadre: la esfera envolvente de todo (cuerpos, predio, árboles, calles), con la
-  // distancia calculada con el menor de los dos fov (vertical y horizontal) y algo de margen.
+  // Encuadre: las 8 esquinas de la caja de todo (cuerpos, predio, árboles, calles) tienen
+  // que caber en el cuadro. La esfera envolvente dejaba el modelo chico y con aire de sobra;
+  // aquí se calcula, esquina por esquina, la distancia mínima para cada fov (vertical y
+  // horizontal), y se centra el encuadre en la proyección de la caja, con un margen corto.
   // Necesita el `aspect` real, así que se hace en la primera medición.
   const direccion = new THREE.Vector3(0.85, 0.7, 1.1).normalize();
   let encuadrado = limites.isEmpty();
   const encuadrar = () => {
-    const esfera = limites.getBoundingSphere(new THREE.Sphere());
-    const radio = Math.max(esfera.radius, 5);
-    const fovV = THREE.MathUtils.degToRad(camara.fov);
-    const fovH = 2 * Math.atan(Math.tan(fovV / 2) * camara.aspect);
-    const distancia = (radio / Math.sin(Math.min(fovV, fovH) / 2)) * 1.12;
-    controles.target.copy(esfera.center);
-    camara.position.copy(esfera.center).addScaledVector(direccion, distancia);
+    const centro = limites.getCenter(new THREE.Vector3());
+    const radio = Math.max(limites.getBoundingSphere(new THREE.Sphere()).radius, 5);
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camara.fov) / 2);
+    const tanH = tanV * camara.aspect;
+    // Base de la cámara mirando hacia `-direccion`.
+    const derecha = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), direccion).normalize();
+    const arriba = new THREE.Vector3().crossVectors(direccion, derecha).normalize();
+    const esquinas: THREE.Vector3[] = [];
+    for (const x of [limites.min.x, limites.max.x])
+      for (const y of [limites.min.y, limites.max.y])
+        for (const z of [limites.min.z, limites.max.z]) esquinas.push(new THREE.Vector3(x, y, z).sub(centro));
+    // Recentrar en el plano de la pantalla: el punto medio de lo que ocupa la caja en derecha/arriba.
+    const enX = esquinas.map((p) => p.dot(derecha));
+    const enY = esquinas.map((p) => p.dot(arriba));
+    const corrimiento = derecha
+      .clone()
+      .multiplyScalar((Math.min(...enX) + Math.max(...enX)) / 2)
+      .addScaledVector(arriba, (Math.min(...enY) + Math.max(...enY)) / 2);
+    const objetivo = centro.clone().add(corrimiento);
+    let distancia = 1;
+    for (const p of esquinas) {
+      const q = p.clone().sub(corrimiento);
+      const hacia = q.dot(direccion); // cuánto se acerca la esquina a la cámara
+      distancia = Math.max(distancia, hacia + Math.abs(q.dot(derecha)) / tanH, hacia + Math.abs(q.dot(arriba)) / tanV);
+    }
+    distancia *= 1.04;
+    controles.target.copy(objetivo);
+    camara.position.copy(objetivo).addScaledVector(direccion, distancia);
     camara.far = distancia + radio * 10;
     camara.updateProjectionMatrix();
     controles.update();
