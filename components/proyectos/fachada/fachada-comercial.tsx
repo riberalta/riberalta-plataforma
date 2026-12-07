@@ -1,12 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Boton } from "@/components/ui/boton";
 import { cn } from "@/lib/cn";
 import { CAPAS, capaPorId, estiloDeUnidad, type IdCapa } from "@/lib/fachada/capas";
 import type { GeometriaFachada, UnidadGeo } from "@/lib/fachada/geometria";
 import { normalizarClave } from "@/lib/fachada/geometria";
+import { resumenDeUnidad } from "@/lib/fachada/resumen-unidad";
 import { anchosPorM2, distribuirPorCuerpoYNivel, escenaDe, etiquetaDeNivel } from "@/lib/fachada/vista";
 import { etiquetaEstatus } from "@/lib/etiquetas";
 import { Alzado2D, ANCHO_ALZADO } from "./alzado-2d";
@@ -75,6 +76,19 @@ export function FachadaComercial({
     ? `${geometria.cuerpos.find((c) => c.id === unidad.lugar?.cuerpo)?.nombre ?? unidad.lugar.cuerpo} · ${etiquetaDeNivel(geometria, unidad.lugar.nivel)}`
     : "";
 
+  // La tarjeta del 3D: ubicación y formato de la unidad, sin calcular nada.
+  const resumenDe = useCallback(
+    (clave: string) => {
+      const buscada = normalizarClave(clave);
+      const u = unidades.find((x) => x.clave !== null && normalizarClave(x.clave) === buscada);
+      if (!u) return null;
+      const lugar = u.lugar;
+      const donde = lugar ? `${geometria.cuerpos.find((c) => c.id === lugar.cuerpo)?.nombre ?? lugar.cuerpo} · ${etiquetaDeNivel(geometria, lugar.nivel)}` : "";
+      return resumenDeUnidad(u, donde);
+    },
+    [unidades, geometria],
+  );
+
   const hayAproximadas = useMemo(
     () => cuerpos.some((c) => c.filas.some((f) => f.celdas.some((x) => x.aproximada))),
     [cuerpos],
@@ -139,17 +153,26 @@ export function FachadaComercial({
 
       <Leyenda capa={capa} hayAproximadas={hayAproximadas} />
 
-      {en3d && (
-        <div className="space-y-2">
-          <Escena3D cuerpos={escena} estilos={estilos} seleccionada={seleccionada} onSeleccionar={setSeleccionada} />
-          <p className="text-nota text-muted-foreground">
-            Arrastra para girar y toca una unidad para ver su ficha. Con teclado, usa el alzado de abajo.
-          </p>
-        </div>
-      )}
-
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Alzado2D cuerpos={cuerpos} capa={capaId} seleccionada={seleccionada} onSeleccionar={setSeleccionada} />
+        {/* Columna izquierda: el 3D (si está activo) y el alzado; la ficha queda a la derecha de ambos. */}
+        <div className="min-w-0 space-y-6">
+          {en3d && (
+            <div className="space-y-2">
+              <Escena3D
+                cuerpos={escena}
+                contexto={geometria.contexto}
+                estilos={estilos}
+                seleccionada={seleccionada}
+                onSeleccionar={setSeleccionada}
+                resumenDe={resumenDe}
+              />
+              <p className="text-nota text-muted-foreground">
+                Arrastra para girar, pasa el cursor sobre una unidad para ver sus datos y haz clic para abrir su ficha. Con teclado, usa el alzado de abajo.
+              </p>
+            </div>
+          )}
+          <Alzado2D cuerpos={cuerpos} capa={capaId} seleccionada={seleccionada} onSeleccionar={setSeleccionada} />
+        </div>
 
         <aside
           className={cn(

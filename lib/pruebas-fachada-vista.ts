@@ -6,7 +6,9 @@ import {
   estiloDeUnidad,
   type UnidadPintable,
 } from "./fachada/capas.ts";
-import { formatoPorcentajeTruncado } from "./formato.ts";
+import { formatoPorcentajeTruncado, formatoMetros, formatoMoneda, formatoPorcentaje, GUION } from "./formato.ts";
+import { arbolesDe, callesDe, sueloDe } from "./fachada/contexto-3d.ts";
+import { resumenDeUnidad } from "./fachada/resumen-unidad.ts";
 import { lugarDeUnidad, validarGeometria, type GeometriaFachada } from "./fachada/geometria.ts";
 import {
   alturasDeNiveles,
@@ -195,6 +197,32 @@ const conCaja: GeometriaFachada = { ...GEO, unidades: { ...GEO.unidades, X1: { c
 const e2 = escenaDe(conCaja, distribuirPorCuerpoYNivel(conCaja, UNIDADES.map((u) => ({ ...u, lugar: u.clave ? lugarDeUnidad(conCaja, u.clave) : null }))));
 const plano = e2.find((c) => c.id === "X:plano");
 afirmar("una unidad con `caja` usa sus coordenadas del plano y origen 0", !!plano && plano.cajas[0]!.clave === "X1" && plano.origen[0] === 0 && plano.cajas[0]!.x[1] === 5);
+
+console.log("\n== contexto 3D y tarjeta ==");
+const hil = arbolesDe({ arbolado: { hilera: { z: 5, x0: 0, x1: 20, cada: 10 } } });
+afirmar("hilera: 3 árboles (x 0, 10, 20), z alterna 5 / 8", hil.length === 3 && hil[0]!.z === 5 && hil[1]!.z === 8 && hil[2]!.z === 5 && hil[2]!.x === 20);
+afirmar("hilera: alto 7+(i%3), radio 2.6+(i%2)*0.5", hil[0]!.alto === 7 && hil[1]!.alto === 8 && hil[2]!.alto === 9 && cerca(hil[0]!.radio, 2.6) && cerca(hil[1]!.radio, 3.1));
+afirmar("hilera con `cada` 0 o negativo no cuelga ni dibuja", arbolesDe({ arbolado: { hilera: { z: 0, x0: 0, x1: 10, cada: 0 } } }).length === 0 && arbolesDe({ arbolado: { hilera: { z: 0, x0: 0, x1: 10, cada: -1 } } }).length === 0);
+afirmar("puntos sueltos se suman a la hilera", arbolesDe({ arbolado: { puntos: [[1, 2], [3, 4]], hilera: { z: 0, x0: 0, x1: 0, cada: 1 } } }).length === 3);
+afirmar("sin contexto: sin árboles ni calles", arbolesDe(undefined).length === 0 && callesDe(undefined).length === 0);
+const lim = { x0: 0, x1: 10, z0: 5, z1: 15 };
+const sinPredio = sueloDe({}, lim);
+afirmar("sin predio: rectángulo con 2 m de margen", sinPredio.length === 4 && sinPredio[0]![0] === -2 && sinPredio[0]![1] === 3 && sinPredio[2]![0] === 12 && sinPredio[2]![1] === 17);
+afirmar("con predio: se usa el predio tal cual", sueloDe({ predio: [[0, 0], [8, 0], [8, 6]] }, lim).length === 3);
+afirmar("predio de menos de 3 puntos: cae al suelo neutro", sueloDe({ predio: [[0, 0], [8, 0]] }, lim).length === 4);
+afirmar("sin predio ni límites: vacío", sueloDe(undefined, null).length === 0);
+const calles = callesDe({ calles: [{ nombre: "Calle Uno", en: [3, 4], rumbo: 90 }, { nombre: "Calle Dos", en: [1, 2] }, { nombre: " ", en: [0, 0] }] });
+afirmar("calles: posición, rumbo y 0 por omisión; sin nombre se descarta", calles.length === 2 && calles[0]!.x === 3 && calles[0]!.z === 4 && calles[0]!.rumbo === 90 && calles[1]!.rumbo === 0);
+
+const ficha = { clave: "X1", etiqueta: "X-1", estatus: "vendida", precioLista: "1000000", porCobrar: "250000", pctCobrado: "75", m2Interior: "80", m2Exterior: null };
+const res = resumenDeUnidad(ficha, "Cuerpo X · N1");
+const fila = (e: string) => res.filas.find((f) => f.etiqueta.startsWith(e))?.valor;
+afirmar("tarjeta: título y subtítulo con ubicación y estatus", res.titulo === "X-1" && res.subtitulo.startsWith("Cuerpo X · N1 · "));
+afirmar("tarjeta: cada cifra sale de lib/formato tal cual", fila("Interior") === formatoMetros(80) && fila("Precio") === formatoMoneda(1000000) && fila("% cobrado") === formatoPorcentaje(75));
+afirmar("tarjeta: null sale como guion, no como cero", fila("Exterior") === GUION);
+afirmar("tarjeta: no trae cliente y termina con la invitación", !JSON.stringify(res).includes("cliente") && res.pie === "Clic para abrir la ficha");
+const sinDatos = resumenDeUnidad({ ...ficha, estatus: null, precioLista: null, porCobrar: null, pctCobrado: null, etiqueta: null }, "");
+afirmar("tarjeta sin datos: título por clave, 'Sin estatus' y guiones", sinDatos.titulo === "X1" && sinDatos.subtitulo === "Sin estatus" && sinDatos.filas.filter((f) => f.valor === GUION).length >= 3);
 
 console.log(fallas === 0 ? "\nTodas las pruebas pasaron." : `\n${fallas} prueba(s) fallaron.`);
 if (fallas > 0) process.exit(1);
