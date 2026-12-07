@@ -102,7 +102,10 @@ export default async function PaginaFachada({
   ].flatMap((m) => {
     const enBucket = rutaDeMedioEnBucket(proyectoId, m.ruta);
     return enBucket ? [{ enBucket, pie: m.pie }] : [];
-  });
+  })
+    // La portada puede ser el mismo archivo que una vista: se muestra una sola vez
+    // (dos iguales daban la misma URL firmada y React avisaba de llaves repetidas).
+    .filter((f, i, todas) => todas.findIndex((g) => g.enBucket === f.enBucket) === i);
   const firmas = await firmarRutas(fuentes.map((f) => f.enBucket));
   const imagenes = fuentes.flatMap((f) => (firmas[f.enBucket] ? [{ url: firmas[f.enBucket]!, pie: f.pie }] : []));
 
