@@ -529,6 +529,25 @@ La 051 **no cambia ninguna cifra** de proyectos existentes (solo agrega objetos)
   vista previa local con RD71, revisar el terreno, los árboles, la tarjeta al
   pasar el cursor y la ficha al hacer clic.
 
+**Cierre de la Fase 9 (7-dic-2026):** Sonnet implementó (1c3f5b7). Opus aprobó con menores, sin `bloquea`, y la ronda de correcciones quedó en 17f05f2:
+- terreno translúcido si hay niveles bajo banqueta (importa para la task 067);
+- tope global de árboles;
+- la tarjeta se mide y no se corta;
+- se oculta al girar o hacer zoom;
+- sin `setState` por cuadro;
+- `aria-hidden`;
+- pruebas de bordes y de que no sale el cliente.
+
+En el navegador, con RD71 local, la sesión principal ajustó dos cosas (fdb9405):
+- el encuadre, que ahora se calcula con las esquinas de la caja;
+- los nombres de calle, que el mipmap borraba en la vista de conjunto: ahora llevan anisotropía, alfa premultiplicado y la tinta del texto principal.
+
+Verificado en el navegador: terreno, árboles, calles, tarjeta al pasar el cursor y ficha al hacer clic.
+
+No verificado:
+- el modo claro;
+- el giro de los textos de calle al rodear el modelo.
+
 ### Después (task 067, mismo flujo)
 Reforma 2360 y Rancho Las Águilas: solo **Fase 2, 3 y 6** (datos + geometría). Ojo:
 R2360 tiene geometría escalonada en cascada (cuerpos A/B sobre la barranca, niveles
