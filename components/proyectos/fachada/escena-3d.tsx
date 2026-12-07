@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ContextoGeo } from "@/lib/fachada/geometria";
 import type { ResumenUnidad } from "@/lib/fachada/resumen-unidad";
 import type { CuerpoEscena } from "@/lib/fachada/vista";
@@ -36,7 +36,24 @@ export default function Escena3D({
   const motor = useRef<Motor3D | null>(null);
   const alTocar = useRef(onSeleccionar);
   const armarResumen = useRef(resumenDe);
-  const [tarjeta, setTarjeta] = useState<{ resumen: ResumenUnidad; x: number; y: number; ancho: number; alto: number } | null>(null);
+  // El estado solo cambia con la unidad; la posición del cursor va por ref para no renderizar en cada cuadro.
+  const [tarjeta, setTarjeta] = useState<{ clave: string; resumen: ResumenUnidad } | null>(null);
+  const tarjetaEl = useRef<HTMLDivElement>(null);
+  const cursor = useRef({ x: 0, y: 0, ancho: 0, alto: 0 });
+  const MARGEN = 16;
+  // Coloca la tarjeta con su tamaño real: a la derecha del cursor si cabe (si no, a la izquierda)
+  // y debajo si cabe (si no, encima), siempre dentro del contenedor.
+  const colocar = () => {
+    const el = tarjetaEl.current;
+    if (!el) return;
+    const { x, y, ancho, alto } = cursor.current;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const izq = x + MARGEN + w > ancho ? x - MARGEN - w : x + MARGEN;
+    const arr = y + MARGEN + h > alto ? y - MARGEN - h : y + MARGEN;
+    el.style.left = `${Math.max(4, Math.min(izq, ancho - w - 4))}px`;
+    el.style.top = `${Math.max(4, Math.min(arr, alto - h - 4))}px`;
+  };
   // Este componente solo existe en el navegador (`ssr: false`), así que se puede preguntar en el render.
   const [sinWebGLInicial] = useState(() => !soportaWebGL());
   const [fallaMotor, setFallaMotor] = useState(false);
@@ -65,11 +82,16 @@ export default function Escena3D({
       contexto,
       (clave) => alTocar.current(clave),
       (clave, x, y) => {
-        const resumen = clave === null ? null : armarResumen.current(clave);
-        if (!resumen) return setTarjeta(null);
+        if (clave === null) return setTarjeta(null);
         // La posición es del cursor en la pantalla; se pasa a coordenadas del contenedor.
         const r = host.getBoundingClientRect();
-        setTarjeta({ resumen, x: x - r.left, y: y - r.top, ancho: r.width, alto: r.height });
+        cursor.current = { x: x - r.left, y: y - r.top, ancho: r.width, alto: r.height };
+        setTarjeta((previa) => {
+          if (previa?.clave === clave) return previa;
+          const resumen = armarResumen.current(clave);
+          return resumen ? { clave, resumen } : null;
+        });
+        colocar();
       },
     );
     motor.current = creado;
@@ -85,7 +107,12 @@ export default function Escena3D({
   // Los colores siguen a la capa, a la selección y al modo.
   useEffect(() => {
     motor.current?.pintar(estilos, seleccionada);
-  }, [estilos, seleccionada, modo, cuerpos]);
+  }, [estilos, seleccionada, modo, cuerpos, contexto]);
+
+  // Al aparecer o cambiar de unidad, se mide la tarjeta real antes de pintarla.
+  useLayoutEffect(() => {
+    colocar();
+  });
 
   if (sinWebGL) {
     return (
@@ -94,18 +121,14 @@ export default function Escena3D({
       </p>
     );
   }
-  // La tarjeta no se sale del contenedor: a la derecha del cursor si cabe, si no a la izquierda.
-  const ANCHO_TARJETA = 224;
-  const ALTO_TARJETA = 170;
-  const izquierda = tarjeta ? (tarjeta.x + 16 + ANCHO_TARJETA > tarjeta.ancho ? tarjeta.x - 16 - ANCHO_TARJETA : tarjeta.x + 16) : 0;
-  const arriba = tarjeta ? Math.max(4, Math.min(tarjeta.y + 16, tarjeta.alto - ALTO_TARJETA)) : 0;
   return (
     <div className="relative h-[22rem] w-full overflow-hidden rounded-card border bg-card sm:h-[28rem]">
       <div ref={contenedor} className="h-full w-full" />
       {tarjeta && (
         <div
-          role="tooltip"
-          style={{ left: Math.max(4, izquierda), top: arriba, width: ANCHO_TARJETA }}
+          ref={tarjetaEl}
+          aria-hidden="true"
+          style={{ left: 0, top: 0, width: 224 }}
           className="pointer-events-none absolute z-10 rounded-card border bg-popover p-3 text-dato shadow-[var(--shadow)]"
         >
           <p className="font-semibold leading-tight">{tarjeta.resumen.titulo}</p>

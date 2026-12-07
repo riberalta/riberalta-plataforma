@@ -125,7 +125,12 @@ export function crearMotor3D(
     contexto,
     limites.isEmpty() ? null : { x0: limites.min.x, x1: limites.max.x, z0: limites.min.z, z1: limites.max.z },
   );
-  const terrenoMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  // Con niveles bajo banqueta el terreno va translúcido para no tapar los sótanos.
+  const hayBajoBanqueta = !limites.isEmpty() && limites.min.y < -0.05;
+  const terrenoMat = new THREE.MeshBasicMaterial({
+    side: THREE.DoubleSide,
+    ...(hayBajoBanqueta ? { transparent: true, opacity: 0.35, depthWrite: false } : {}),
+  });
   const bordeMat = new THREE.LineBasicMaterial();
   ctxMateriales.push(terrenoMat, bordeMat);
   if (suelo.length >= 3) {
@@ -191,17 +196,45 @@ export function crearMotor3D(
     malla.rotation.y = -THREE.MathUtils.degToRad(c.rumbo);
     malla.position.set(c.x, 0.05, c.z);
     contextoGrupo.add(malla);
+    // El encuadre incluye la calle (el texto mide `ancho / 100 * alto` metros de largo).
+    const media = (alto * ancho) / 100 / 2;
+    limites.expandByPoint(new THREE.Vector3(c.x - media, 0, c.z - media));
+    limites.expandByPoint(new THREE.Vector3(c.x + media, 0, c.z + media));
     ctxGeometrias.push(geo);
     ctxMateriales.push(mat);
     ctxTexturas.push(textura);
-    return { nombre: c.nombre, lienzo, ctx2d, fuente, textura };
+    return { nombre: c.nombre, lienzo, ctx2d, fuente, textura, malla, rumbo: THREE.MathUtils.degToRad(c.rumbo) };
   });
+  // Últimos colores aplicados: si no cambiaron (mismo modo), no se redibuja nada.
+  let ultimoTerreno = -1;
+  let ultimoBorde = -1;
+  let ultimoTronco = -1;
+  let ultimaCopa = -1;
+  let ultimaTinta = "";
   const pintarContexto = () => {
-    terrenoMat.color.copy(colorDelTema("--border"));
-    bordeMat.color.copy(colorDelTema("--muted-foreground"));
-    troncoMat.color.copy(colorDelTema("--muted-foreground"));
-    copaMat.color.copy(colorDelTema("--success"));
-    const tinta = colorDelTema("--muted-foreground").getStyle();
+    const mfg = colorDelTema("--muted-foreground");
+    // Terreno: --border mezclado con --muted-foreground para distinguirse en claro y en oscuro.
+    const terreno = colorDelTema("--border").lerp(mfg, 0.4);
+    const copa = colorDelTema("--success");
+    if (terreno.getHex() !== ultimoTerreno) {
+      terrenoMat.color.copy(terreno);
+      ultimoTerreno = terreno.getHex();
+    }
+    if (mfg.getHex() !== ultimoBorde) {
+      bordeMat.color.copy(mfg);
+      ultimoBorde = mfg.getHex();
+    }
+    if (mfg.getHex() !== ultimoTronco) {
+      troncoMat.color.copy(mfg);
+      ultimoTronco = mfg.getHex();
+    }
+    if (copa.getHex() !== ultimaCopa) {
+      copaMat.color.copy(copa);
+      ultimaCopa = copa.getHex();
+    }
+    const tinta = mfg.getStyle();
+    if (tinta === ultimaTinta) return;
+    ultimaTinta = tinta;
     for (const k of calles) {
       if (!k.ctx2d) continue;
       k.ctx2d.clearRect(0, 0, k.lienzo.width, k.lienzo.height);
@@ -215,16 +248,23 @@ export function crearMotor3D(
   };
   pintarContexto();
   escena.updateMatrixWorld(true);
-  if (!limites.isEmpty()) {
-    const centro = limites.getCenter(new THREE.Vector3());
-    const tam = limites.getSize(new THREE.Vector3());
-    const radio = Math.max(tam.x, tam.y, tam.z, 10);
-    controles.target.copy(centro);
-    camara.position.set(centro.x + radio * 0.85, centro.y + radio * 0.7, centro.z + radio * 1.1);
-    camara.far = radio * 20;
+  // Encuadre: la esfera envolvente de todo (cuerpos, predio, árboles, calles), con la
+  // distancia calculada con el menor de los dos fov (vertical y horizontal) y algo de margen.
+  // Necesita el `aspect` real, así que se hace en la primera medición.
+  const direccion = new THREE.Vector3(0.85, 0.7, 1.1).normalize();
+  let encuadrado = limites.isEmpty();
+  const encuadrar = () => {
+    const esfera = limites.getBoundingSphere(new THREE.Sphere());
+    const radio = Math.max(esfera.radius, 5);
+    const fovV = THREE.MathUtils.degToRad(camara.fov);
+    const fovH = 2 * Math.atan(Math.tan(fovV / 2) * camara.aspect);
+    const distancia = (radio / Math.sin(Math.min(fovV, fovH) / 2)) * 1.12;
+    controles.target.copy(esfera.center);
+    camara.position.copy(esfera.center).addScaledVector(direccion, distancia);
+    camara.far = distancia + radio * 10;
+    camara.updateProjectionMatrix();
     controles.update();
-  }
-
+  };
   const dibujar = () => renderer.render(escena, camara);
   const medir = () => {
     const { clientWidth: ancho, clientHeight: alto } = host;
@@ -234,11 +274,27 @@ export function crearMotor3D(
     renderer.domElement.style.height = "100%";
     camara.aspect = ancho / alto;
     camara.updateProjectionMatrix();
+    if (!encuadrado) {
+      encuadrado = true;
+      encuadrar();
+    }
     dibujar();
   };
   const observador = new ResizeObserver(medir);
   observador.observe(host);
-  controles.addEventListener("change", dibujar);
+  // Al girar o hacer zoom la tarjeta desaparece; y cada nombre de calle se voltea si su
+  // texto quedaría de cabeza respecto a la cámara (su dirección apunta contra "derecha").
+  const derecha = new THREE.Vector3();
+  const alCambiar = () => {
+    if (sobre !== null) fijarSobre(null);
+    derecha.setFromMatrixColumn(camara.matrixWorld, 0);
+    for (const k of calles) {
+      const contra = Math.cos(k.rumbo) * derecha.x + Math.sin(k.rumbo) * derecha.z < 0;
+      k.malla.rotation.y = -k.rumbo + (contra ? Math.PI : 0);
+    }
+    dibujar();
+  };
+  controles.addEventListener("change", alCambiar);
 
   // Tocar una unidad: solo si el puntero no se arrastró (girar no selecciona).
   const rayo = new THREE.Raycaster();
@@ -344,7 +400,7 @@ export function crearMotor3D(
     },
     destruir() {
       observador.disconnect();
-      controles.removeEventListener("change", dibujar);
+      controles.removeEventListener("change", alCambiar);
       controles.dispose();
       renderer.domElement.removeEventListener("pointerdown", alBajarYQuitar);
       renderer.domElement.removeEventListener("pointerup", alSubir);

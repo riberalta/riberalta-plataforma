@@ -18,7 +18,7 @@ export type LimitesPlano = { x0: number; x1: number; z0: number; z1: number };
 
 /** Margen del suelo neutro cuando no hay predio, en metros. */
 export const MARGEN_SUELO = 2;
-/** Tope de árboles de una hilera: un `cada` diminuto no debe colgar el navegador. */
+/** Tope global de árboles: un `cada` diminuto no debe colgar el navegador. */
 const MAX_ARBOLES = 400;
 
 const finito = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
@@ -32,13 +32,15 @@ export function arbolesDe(contexto: ContextoGeo | undefined): Arbol[] {
   const salida: Arbol[] = [];
   const h = contexto?.arbolado?.hilera;
   if (h && finito(h.z) && finito(h.x0) && finito(h.x1) && finito(h.cada) && h.cada > 0) {
-    for (let x = h.x0, i = 0; x <= h.x1 && i < MAX_ARBOLES; x += h.cada, i++) {
+    for (let x = h.x0, i = 0; x <= h.x1 && salida.length < MAX_ARBOLES; x += h.cada, i++) {
       salida.push({ x, z: h.z + (i % 2) * 3, alto: 7 + (i % 3), radio: 2.6 + (i % 2) * 0.5 });
     }
   }
-  (contexto?.arbolado?.puntos ?? []).filter(esPunto).slice(0, MAX_ARBOLES).forEach((p, i) => {
-    salida.push({ x: p[0], z: p[1], alto: 7 + (i % 3), radio: 2.6 + (i % 2) * 0.5 });
-  });
+  // Un solo tope global: hilera + puntuales no pasan de MAX_ARBOLES.
+  const puntos = (contexto?.arbolado?.puntos ?? []).filter(esPunto);
+  for (let i = 0; i < puntos.length && salida.length < MAX_ARBOLES; i++) {
+    salida.push({ x: puntos[i]![0], z: puntos[i]![1], alto: 7 + (i % 3), radio: 2.6 + (i % 2) * 0.5 });
+  }
   return salida;
 }
 

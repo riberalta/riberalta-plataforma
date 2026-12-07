@@ -205,6 +205,14 @@ afirmar("hilera: alto 7+(i%3), radio 2.6+(i%2)*0.5", hil[0]!.alto === 7 && hil[1
 afirmar("hilera con `cada` 0 o negativo no cuelga ni dibuja", arbolesDe({ arbolado: { hilera: { z: 0, x0: 0, x1: 10, cada: 0 } } }).length === 0 && arbolesDe({ arbolado: { hilera: { z: 0, x0: 0, x1: 10, cada: -1 } } }).length === 0);
 afirmar("puntos sueltos se suman a la hilera", arbolesDe({ arbolado: { puntos: [[1, 2], [3, 4]], hilera: { z: 0, x0: 0, x1: 0, cada: 1 } } }).length === 3);
 afirmar("sin contexto: sin árboles ni calles", arbolesDe(undefined).length === 0 && callesDe(undefined).length === 0);
+afirmar("hilera con x0 > x1: 0 árboles", arbolesDe({ arbolado: { hilera: { z: 0, x0: 10, x1: 0, cada: 1 } } }).length === 0);
+afirmar("tope global: `cada` diminuto no pasa de 400, ni sumando puntos", (() => {
+  const solo = arbolesDe({ arbolado: { hilera: { z: 0, x0: 0, x1: 1e6, cada: 0.001 } } });
+  const mas = arbolesDe({ arbolado: { hilera: { z: 0, x0: 0, x1: 1e6, cada: 0.001 }, puntos: [[1, 1], [2, 2]] } });
+  return solo.length === 400 && mas.length === 400;
+})());
+afirmar("predio con puntos no finitos: se descartan y cae al suelo neutro", sueloDe({ predio: [[0, 0], [Number.NaN, 1], [8, Number.POSITIVE_INFINITY], [8, 6]] }, { x0: 0, x1: 10, z0: 5, z1: 15 }).length === 4);
+afirmar("calle con `en` inválido se descarta", callesDe({ calles: [{ nombre: "A", en: [Number.NaN, 1] }, { nombre: "B", en: [1] as unknown as [number, number] }, { nombre: "C", en: [1, 2] }] }).length === 1);
 const lim = { x0: 0, x1: 10, z0: 5, z1: 15 };
 const sinPredio = sueloDe({}, lim);
 afirmar("sin predio: rectángulo con 2 m de margen", sinPredio.length === 4 && sinPredio[0]![0] === -2 && sinPredio[0]![1] === 3 && sinPredio[2]![0] === 12 && sinPredio[2]![1] === 17);
@@ -221,6 +229,8 @@ afirmar("tarjeta: título y subtítulo con ubicación y estatus", res.titulo ===
 afirmar("tarjeta: cada cifra sale de lib/formato tal cual", fila("Interior") === formatoMetros(80) && fila("Precio") === formatoMoneda(1000000) && fila("% cobrado") === formatoPorcentaje(75));
 afirmar("tarjeta: null sale como guion, no como cero", fila("Exterior") === GUION);
 afirmar("tarjeta: no trae cliente y termina con la invitación", !JSON.stringify(res).includes("cliente") && res.pie === "Clic para abrir la ficha");
+const conCliente = resumenDeUnidad({ ...ficha, cliente: "Persona Prueba" } as typeof ficha, "Cuerpo X · N1");
+afirmar("tarjeta: el cliente no aparece en ningún campo", !JSON.stringify(conCliente).includes("Persona Prueba"));
 const sinDatos = resumenDeUnidad({ ...ficha, estatus: null, precioLista: null, porCobrar: null, pctCobrado: null, etiqueta: null }, "");
 afirmar("tarjeta sin datos: título por clave, 'Sin estatus' y guiones", sinDatos.titulo === "X1" && sinDatos.subtitulo === "Sin estatus" && sinDatos.filas.filter((f) => f.valor === GUION).length >= 3);
 
