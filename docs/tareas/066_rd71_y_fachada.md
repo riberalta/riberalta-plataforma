@@ -508,6 +508,27 @@ La 051 **no cambia ninguna cifra** de proyectos existentes (solo agrega objetos)
 - Cifras de control: conciliación del comité contra la plataforma, al centavo.
 - Informe: qué pasó, qué no se pudo verificar y por qué.
 
+### Fase 9 · 3D: contexto y datos al pasar el cursor (pedido tras la vista previa local, 7-dic-2026)
+- **Qué:** la vista 3D dibuja el `contexto` de la geometría como el prototipo
+  (predio como terreno, nombres de calles sobre el suelo, arbolado en hilera o
+  puntual). Si no hay predio, se dibuja un suelo neutro alrededor de los cuerpos.
+  Al pasar el ratón sobre una unidad, se resalta y sale una tarjeta corta con sus
+  datos. Al hacer clic se abre la ficha, ahora junto al 3D y no solo debajo del alzado.
+- **Por qué:** en la vista previa faltaban el terreno y los árboles del prototipo,
+  y en 3D no se veían los datos de la unidad.
+- **Archivos:** `components/proyectos/fachada/motor-3d.ts`, `escena-3d.tsx`,
+  `fachada-comercial.tsx`, helpers puros en `lib/fachada/` con sus pruebas en
+  `lib/pruebas-fachada-vista.ts`.
+- **Reglas:**
+  - La tarjeta solo **formatea** datos de `lectura.v_fachada_unidades` con
+    `lib/formato.ts`: no calcula $/m² ni nada más (regla 2).
+  - La tarjeta no muestra al cliente.
+  - No se versionan datos reales: las pruebas usan geometría sintética.
+  - Todo objeto three.js nuevo se libera en `destruir()`.
+- **Cómo se prueba:** `pruebas:puras`, typecheck, lint y build; luego, en la
+  vista previa local con RD71, revisar el terreno, los árboles, la tarjeta al
+  pasar el cursor y la ficha al hacer clic.
+
 ### Después (task 067, mismo flujo)
 Reforma 2360 y Rancho Las Águilas: solo **Fase 2, 3 y 6** (datos + geometría). Ojo:
 R2360 tiene geometría escalonada en cascada (cuerpos A/B sobre la barranca, niveles
