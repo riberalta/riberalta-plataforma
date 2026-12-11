@@ -12,6 +12,7 @@ import {
 import { esImagenGuardada } from "@/lib/expediente";
 import { firmarRutas } from "@/lib/firmas-de-imagen";
 import { expedienteDeUnidad } from "@/lib/queries/expediente";
+import { claveEnFachadaDeUnidad } from "@/lib/queries/fachada";
 import { proyectosVisibles } from "@/lib/queries/tenancy";
 import { requiereSesion } from "@/lib/usuario";
 
@@ -46,12 +47,14 @@ export default async function PaginaUnidad({
   // Las restantes solo tienen sentido una vez que se sabe que la unidad
   // existe y es alcanzable; lanzarlas antes sería pedirle a la base cinco
   // consultas que van a devolver vacío para un 404.
-  const [componentes, meses, pagos, estadoDeCuenta, expediente] = await Promise.all([
+  const [componentes, meses, pagos, estadoDeCuenta, expediente, claveEnFachada] = await Promise.all([
     composicionDeUnidad(alcance, proyectoId, unidadVentaId),
     cobranzaDeUnidad(alcance, proyectoId, unidadVentaId),
     trazabilidadDeCobranzaDeUnidad(alcance, proyectoId, unidadVentaId),
     estadoDeCuentaDeUnidad(alcance, proyectoId, unidadVentaId),
     expedienteDeUnidad(alcance, proyectoId, unidadVentaId),
+    // Task 066 Fase 7: solo hay enlace si el proyecto tiene fachada y la unidad lugar en ella.
+    claveEnFachadaDeUnidad(alcance, proyectoId, unidadVentaId),
   ]);
 
   // Task 049: las imágenes se firman aquí, en una llamada, con el expediente
@@ -81,6 +84,11 @@ export default async function PaginaUnidad({
       // adelantada no debe poder capturar una venta del mes que viene.
       hoy={hoyIso()}
       hrefInventario={`/proyectos/${proyectoId}/inventario`}
+      hrefFachada={
+        claveEnFachada === null
+          ? null
+          : `/proyectos/${proyectoId}/fachada?unidad=${encodeURIComponent(claveEnFachada)}`
+      }
     />
   );
 }

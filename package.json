@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "datos:etl": "python3 Desarrollo/plataforma/ingesta/etl_consolidado.py",
     "datos:validar": "python3 Desarrollo/plataforma/validacion/validar_carga.py",
-    "datos:pruebas": "python3 Desarrollo/plataforma/ingesta/pruebas_normalizacion.py",
+    "datos:pruebas": "python3 Desarrollo/plataforma/ingesta/pruebas_normalizacion.py && python3 Desarrollo/plataforma/validacion/pruebas_por_unidad.py",
     "datos:pruebas-compuerta": "python3 Desarrollo/plataforma/pruebas/prueba_compuerta_lector.py",
     "pruebas:pactado-hoja": "node --experimental-strip-types --no-warnings lib/pruebas-pactado-hoja.ts",
     "pruebas:permisos": "node --experimental-strip-types --no-warnings lib/pruebas-permisos.ts",
@@ -59,7 +59,14 @@
     "pruebas:candado-cifras-extraccion": "node --experimental-strip-types --no-warnings lib/pruebas-candado-cifras-extraccion.ts",
     "pruebas:expandir-plan": "node --experimental-strip-types --no-warnings lib/pruebas-expandir-plan.ts",
     "pruebas:documentos-libres-bordes": "node --experimental-strip-types --no-warnings lib/pruebas-documentos-libres-bordes.ts",
-    "pruebas:puras": "npm run -s pruebas:asistente-protocolo && npm run -s pruebas:candado-cifras-extraccion && npm run -s pruebas:carga && npm run -s pruebas:cobranza && npm run -s pruebas:csv && npm run -s pruebas:dinero && npm run -s pruebas:documentos && npm run -s pruebas:documentos-libres-bordes && npm run -s pruebas:egresos && npm run -s pruebas:expandir-plan && npm run -s pruebas:expediente && npm run -s pruebas:graficas && npm run -s pruebas:ids && npm run -s pruebas:inventario && npm run -s pruebas:licencias && npm run -s pruebas:mapeo-gastos-semanal && npm run -s pruebas:obra && npm run -s pruebas:pactado-hoja && npm run -s pruebas:permisos && npm run -s pruebas:proyectos-nuevos && npm run -s pruebas:redireccion && npm run -s pruebas:trazabilidad && npm run -s pruebas:verificar-cifras"
+    "tablero:convertir": "node --experimental-strip-types --no-warnings lib/convertir-tablero-a-onboarding.ts",
+    "pruebas:fachada-geometria": "node --experimental-strip-types --no-warnings lib/pruebas-fachada-geometria.ts",
+    "fachada:subir": "node --conditions=react-server --experimental-strip-types --no-warnings lib/subir-fachada.ts",
+    "pruebas:fachadas": "node --experimental-strip-types --no-warnings lib/pruebas-fachadas.ts",
+    "pruebas:fachada-subida": "node --experimental-strip-types --no-warnings lib/pruebas-fachada-subida.ts",
+    "pruebas:fachada-vista": "node --experimental-strip-types --no-warnings lib/pruebas-fachada-vista.ts",
+    "pruebas:onboarding-rd71": "node --experimental-strip-types --no-warnings lib/pruebas-onboarding-rd71.ts",
+    "pruebas:puras": "npm run -s pruebas:asistente-protocolo && npm run -s pruebas:candado-cifras-extraccion && npm run -s pruebas:carga && npm run -s pruebas:cobranza && npm run -s pruebas:csv && npm run -s pruebas:dinero && npm run -s pruebas:documentos && npm run -s pruebas:documentos-libres-bordes && npm run -s pruebas:egresos && npm run -s pruebas:expandir-plan && npm run -s pruebas:expediente && npm run -s pruebas:fachada-geometria && npm run -s pruebas:fachada-subida && npm run -s pruebas:fachadas && npm run -s pruebas:fachada-vista && npm run -s pruebas:graficas && npm run -s pruebas:ids && npm run -s pruebas:inventario && npm run -s pruebas:licencias && npm run -s pruebas:mapeo-gastos-semanal && npm run -s pruebas:obra && npm run -s pruebas:onboarding-rd71 && npm run -s pruebas:pactado-hoja && npm run -s pruebas:permisos && npm run -s pruebas:proyectos-nuevos && npm run -s pruebas:redireccion && npm run -s pruebas:trazabilidad && npm run -s pruebas:verificar-cifras"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",
@@ -72,6 +79,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "server-only": "^0.0.1",
+    "three": "0.187.0",
     "xlsx": "file:vendor/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
@@ -79,6 +87,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "0.187.0",
     "drizzle-kit": "^0.31.10",
     "eslint": "^9",
     "eslint-config-next": "16.3.0",

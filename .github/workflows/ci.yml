@@ -117,3 +117,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: python3 ingesta/pruebas_normalizacion.py
+      - run: python3 validacion/pruebas_por_unidad.py

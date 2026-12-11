@@ -120,6 +120,16 @@ export function formatoEntero(valor: Cifra): string {
   return n == null ? GUION : entero.format(n);
 }
 
+/**
+ * El porcentaje TRUNCADO a entero, para una celda chica (el alzado de la fachada).
+ * Trunca y no redondea: 99.6 % es "99 %", nunca "100 %" (un 100 % dice "cobrado
+ * por completo" y no lo está). Es presentación; la cifra exacta vive en la ficha.
+ */
+export function formatoPorcentajeTruncado(valor: Cifra): string {
+  const n = finito(valor);
+  return n == null ? GUION : `${entero.format(Math.trunc(n) || 0)} %`;
+}
+
 export function formatoPorcentaje(valor: Cifra): string {
   const n = finito(valor);
   // Dos decimales: el margen real de Ahuehuetes es 17.7955 % y con uno solo se

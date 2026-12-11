@@ -147,6 +147,9 @@ Un formato de Excel nuevo es un perfil de mapeo nuevo
    por qué, archivos que cambian, cómo se prueba) y que una persona lo apruebe.
 5. **Commits** en español, formato `tipo: descripción` (`feat`, `fix`,
    `refactor`, `docs`, `test`, `chore`).
+6. **Agentes:** todo cambio de más de un archivo sigue la skill
+   `.claude/skills/flujo-por-fases` — plan por fases aprobado, Sonnet implementa
+   cada fase, Opus la revisa, y la sesión principal hace la evaluación final.
 
 ---
 

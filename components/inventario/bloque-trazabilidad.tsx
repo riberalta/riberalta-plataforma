@@ -1,4 +1,5 @@
 import { SinTrazabilidad } from "@/components/inventario/estados-vacios";
+import { etiquetaFormaPago } from "@/lib/etiquetas";
 import { formatoFecha, formatoMoneda } from "@/lib/formato";
 import type { PagoRastreado } from "@/lib/queries/lectura";
 
@@ -28,7 +29,15 @@ export function BloqueTrazabilidad({ pagos }: { pagos: readonly PagoRastreado[] 
           <li key={pago.pago_id} className="py-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="num text-dato">{formatoFecha(pago.fecha)}</span>
-              <span className="flex-1 text-dato">{pago.concepto}</span>
+              <span className="flex-1 text-dato">
+                {pago.concepto}
+                {pago.forma_pago && (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {etiquetaFormaPago(pago.forma_pago)}
+                  </span>
+                )}
+              </span>
               <span className="num text-dato font-medium">
                 {formatoMoneda(pago.monto)}
               </span>

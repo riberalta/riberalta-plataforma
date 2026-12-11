@@ -33,6 +33,7 @@ const OPCIONES_ESTATUS: readonly { valor: EstatusVenta; texto: string }[] = [
   { valor: "escriturada", texto: "Escriturada" },
   { valor: "finiquitada", texto: "Finiquitada" },
   { valor: "cancelada", texto: "Cancelada" },
+  { valor: "aportada", texto: "Aportada (permuta)" },
 ];
 
 const OPCIONES_CANAL: readonly { valor: CanalVenta; texto: string }[] = [

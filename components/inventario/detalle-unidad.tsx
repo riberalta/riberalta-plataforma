@@ -59,6 +59,7 @@ export function DetalleUnidad({
   puedeEditar,
   hoy,
   hrefInventario,
+  hrefFachada,
 }: {
   unidad: UnidadDeVenta;
   componentes: readonly ComponenteDeUnidad[];
@@ -69,6 +70,8 @@ export function DetalleUnidad({
   puedeEditar: boolean;
   hoy: string;
   hrefInventario: string;
+  /** Task 066 Fase 7: `/fachada?unidad=…` si el proyecto tiene fachada y la unidad lugar en ella; `null` si no. */
+  hrefFachada?: string | null;
 }) {
   // Una unidad disponible no tiene venta que mostrar, y eso es lo normal, no un
   // hueco. El bloque VENTA sí se renderiza —lleva el precio de lista y las
@@ -92,6 +95,17 @@ export function DetalleUnidad({
         >
           ← Inventario
         </Link>
+        {hrefFachada && (
+          <>
+            <span aria-hidden className="mx-2 text-muted-foreground">·</span>
+            <Link
+              href={hrefFachada}
+              className="text-nota font-medium text-primary hover:underline"
+            >
+              Ver en la fachada
+            </Link>
+          </>
+        )}
 
         <h1 className="mt-1 text-seccion font-semibold">{unidad.etiqueta}</h1>
 

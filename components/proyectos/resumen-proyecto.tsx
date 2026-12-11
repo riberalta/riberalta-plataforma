@@ -8,6 +8,7 @@ import { GraficaEquilibrio } from "@/components/proyectos/grafica-equilibrio";
 import { GraficaFlujoResumen } from "@/components/proyectos/grafica-flujo-resumen";
 import { GraficaPresupuesto } from "@/components/proyectos/grafica-presupuesto";
 import { GridKpis } from "@/components/proyectos/grid-kpis";
+import { MiniaturaFachada } from "@/components/proyectos/fachada/miniatura-fachada";
 import { MosaicoUnidades } from "@/components/proyectos/mosaico-unidades";
 import { PanelCaja } from "@/components/proyectos/panel-caja";
 import { PanelCobranza } from "@/components/proyectos/panel-cobranza";
@@ -32,6 +33,7 @@ import type {
   UnidadDeVenta,
   ValorProyecto,
 } from "@/lib/queries/lectura";
+import type { fachadaParaMiniatura } from "@/lib/queries/fachada";
 import type { Proforma } from "@/lib/queries/proforma";
 
 /**
@@ -63,6 +65,7 @@ export function ResumenProyecto({
   ultimaPromocion,
   posicionesMosaico,
   mosaicoUrl,
+  fachada,
   puedeCargar,
   hayEgresos,
 }: {
@@ -99,6 +102,8 @@ export function ResumenProyecto({
   posicionesMosaico: Record<string, PosicionEnMosaico>;
   /** Task 049: URL firmada de la foto del mosaico, o `undefined` (ruta protegida). */
   mosaicoUrl?: string;
+  /** Task 066 Fase 7: la fachada del proyecto para la miniatura, o `null` si no tiene (entonces no se muestra nada). */
+  fachada?: Awaited<ReturnType<typeof fachadaParaMiniatura>>;
   puedeCargar: boolean;
   /**
    * Distingue "sin nada" de "tiene gastos, falta inventario" — el caso real
@@ -174,6 +179,14 @@ export function ResumenProyecto({
             mosaicoUrl={mosaicoUrl}
             posiciones={posicionesMosaico}
           />
+
+          {fachada && (
+            <MiniaturaFachada
+              proyectoId={proyecto.id}
+              geometria={fachada.fachada.geometria}
+              unidades={fachada.unidades}
+            />
+          )}
 
           {proyecto.tourVirtualUrl && (
             <RecorridoVirtual url={proyecto.tourVirtualUrl} nombreProyecto={proyecto.nombre} />

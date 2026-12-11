@@ -1,0 +1,67 @@
+{
+  "perfil": "rd71_tablero_v1",
+  "nota": "Perfil de conversión del tablero del prototipo (rd71-data.json) al formato de onboarding y de complementos. Es dato, no código (regla 8): un tablero nuevo con las mismas hojas es otro perfil. Sin cifras ni nombres de clientes.",
+  "origen_tablero": "rd71-data.json lo genera el prototipo (artifact \"Riberalta mobile app rebuild\") a partir del Modelo del comité (corte 31-oct-2026). Cada hoja del tablero es una lista de renglones; `fila` en la fuente_ref = posición del renglón en su hoja + 1 de encabezado (el primer renglón de datos es la fila 2). No es el número de fila del Excel original.",
+  "tipo_cambio": { "clave_config": "tipo_cambio" },
+  "sufijo_salida": "rd71",
+  "organizacion_slug": "riberalta",
+  "proyecto": {
+    "slug": "ruben_dario_71",
+    "nombre": "Rubén Darío 71",
+    "tipo": "residencial",
+    "fase": "desarrollo",
+    "tour_virtual_url": null
+  },
+  "origen": "reconstruido",
+  "origen_nota": "El tablero lo reconstruye el prototipo a partir del Modelo del comité: no es el Excel original ni un archivo de la ingesta. Se registra con origen `reconstruido` (el valor más honesto que admite el check de origen) y su hash en ingesta.documentos.",
+  "partidas_nota": "La partida se busca por nombre exacto y, si no hay, por el nombre sin un paréntesis final (\"Construcción deptos (…)\" -> \"Construcción deptos\"): el paréntesis lista unidades y no es parte del nombre del catálogo.",
+  "estatus": {
+    "disponible": "disponible",
+    "apartada": "apartada",
+    "vendida": "vendida",
+    "aportada": "aportada"
+  },
+  "partidas": {
+    "Terreno": { "nombre": "Terreno", "naturaleza": "terreno" },
+    "Proyecto ejecutivo": { "nombre": "Proyecto ejecutivo", "naturaleza": "costo_blando" },
+    "Trámites y licencias": { "nombre": "Trámites y licencias", "naturaleza": "costo_blando" },
+    "Construcción": { "nombre": "Construcción", "naturaleza": "costo_duro" },
+    "Construcción deptos": { "nombre": "Construcción deptos", "naturaleza": "costo_duro" },
+    "Gastos generales / imprevistos": { "nombre": "Gastos generales / imprevistos", "naturaleza": "costo_blando" },
+    "Gastos de administración": { "nombre": "Gastos de administración", "naturaleza": "costo_blando" },
+    "Decoración y equipamiento": { "nombre": "Decoración y equipamiento", "naturaleza": "costo_duro" },
+    "Comisiones de venta": { "nombre": "Comisiones de venta", "naturaleza": "comercializacion" },
+    "Branding y publicidad": { "nombre": "Branding y publicidad", "naturaleza": "comercializacion" },
+    "Impuestos": { "nombre": "Impuestos", "naturaleza": "otro" },
+    "Préstamos y desinversiones": { "nombre": "Préstamos y desinversiones", "naturaleza": "financiamiento" }
+  },
+  "pagos_nota": "Pagos recibidos por UNIDAD EXPLICITA (Pagos_Recibidos.unidad), nunca por comprador: hay compradores con varias unidades. forma_pago: si el renglón trae `tipo`, manda `tipo_forma_pago` (especie -> especie; aportacion -> permuta, ninguna de las dos es caja); si no, el catálogo `forma_pago` del tablero. `Transferencia / Cheque` no distingue el medio: se carga como `otro`. concepto sale de `referencia` por prefijo; una referencia sin equivalente hace fallar la conversión. Los montos se copian con su signo (las devoluciones de ventas canceladas son negativas).",
+  "pagos": {
+    "hoja": "Pagos_Recibidos",
+    "forma_pago": {
+      "Transferencia": "transferencia",
+      "Efectivo": "efectivo",
+      "Cheque": "cheque",
+      "Transferencia / Cheque": "otro"
+    },
+    "tipo_forma_pago": { "especie": "especie", "aportacion": "permuta" },
+    "cliente": {
+      "nota": "El tablero no dice QUIÉN pagó (regla 3: no se inventa). El comprador actual de la unidad se atribuye al pago solo si la unidad tiene un estatus con comprador y NINGUNA devolución (monto negativo): una devolución delata una venta cancelada y un comprador anterior, y entonces todos los pagos de la unidad quedan sin cliente, con la razón en fuente_ref.cliente_motivo.",
+      "estatus_con_comprador": ["vendida", "apartada", "aportada"],
+      "sin_cliente_si_hay_devolucion": true
+    },
+    "concepto": [
+      { "tipo": "prefijo", "texto": "Anticipo", "concepto": "anticipo" },
+      { "tipo": "prefijo", "texto": "Mensualidad", "concepto": "mensualidad" },
+      { "tipo": "prefijo", "texto": "Devolución", "concepto": "otro" },
+      { "tipo": "prefijo", "texto": "Construcción interior", "concepto": "otro" },
+      { "tipo": "prefijo", "texto": "Pago en especie", "concepto": "otro" }
+    ]
+  },
+  "plan_concepto_nota": "numero_pago sale del concepto, no del orden de la fuente: `numero: sufijo` toma el entero al final del texto (\"Pago re-proyectado 3\" -> 3); `numero_fijo` da un número reservado a los conceptos únicos por unidad. Así la business_key (plan:<unidad>:<numero>) no depende del orden de los renglones.",
+  "plan_concepto": [
+    { "tipo": "prefijo", "texto": "Pago re-proyectado ", "concepto": "mensualidad", "numero": "sufijo" },
+    { "tipo": "exacto", "texto": "Escrituración", "concepto": "escrituracion", "numero_fijo": 1000 },
+    { "tipo": "exacto", "texto": "Pagado acumulado (estado de cuenta)", "concepto": "saldo_inicial", "numero_fijo": 0 }
+  ]
+}

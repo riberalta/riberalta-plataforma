@@ -17,6 +17,12 @@ export type Contadores = {
   licencias?: number;
 };
 
+/** Qué módulos opcionales tiene el proyecto (hoy: la fachada, task 066). */
+export type ModulosDelProyecto = {
+  /** El proyecto tiene geometría de fachada cargada. */
+  fachada?: boolean;
+};
+
 /**
  * Arma el menú para un usuario y un proyecto.
  *
@@ -31,6 +37,7 @@ export function navegacionPara(
   rolProyecto: RolProyecto,
   rolOrganizacion: RolOrganizacion,
   contadores: Contadores = {},
+  modulos: ModulosDelProyecto = {},
 ): GrupoNavegacion[] {
   const base = `/proyectos/${proyectoId}`;
   const opera = puedeOperar(rolProyecto, rolOrganizacion);
@@ -59,6 +66,8 @@ export function navegacionPara(
     { etiqueta: "Asistente", href: `${base}/asistente` },
     { etiqueta: "Proforma", href: `${base}/proforma` },
     { etiqueta: "Inventario", href: `${base}/inventario` },
+    // Task 066: solo si el proyecto tiene geometría; sin ella la pantalla sería un estado vacío.
+    ...(modulos.fachada ? [{ etiqueta: "Fachada", href: `${base}/fachada` }] : []),
     { etiqueta: "Cobranza", href: `${base}/cobranza` },
     { etiqueta: "Egresos", href: `${base}/egresos` },
     { etiqueta: "Flujo", href: `${base}/flujo` },

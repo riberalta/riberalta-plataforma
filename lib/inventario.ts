@@ -33,6 +33,7 @@ const ESTATUS: readonly EstatusVenta[] = [
   "escriturada",
   "finiquitada",
   "cancelada",
+  "aportada",
 ];
 
 const CANALES: readonly CanalVenta[] = ["propia", "broker"];
