@@ -1,74 +1,47 @@
 import { relations } from "drizzle-orm/relations";
-import { corridasInIngesta, renglonesInIngesta, organizacionesInCanonico, usuariosInCanonico, proyectosInCanonico, proyectoAccesoInCanonico, usersInAuth, tercerosCuentasBancariasInCanonico, tercerosInCanonico, telegramVinculacionesInCanonico, proformaParametricoInCanonico, documentosInIngesta, partidasInCanonico, cuentasInCanonico, planPagosInCanonico, unidadesVentaInCanonico, telegramConsultasInCanonico, gastosInCanonico, contratosObraInCanonico, perfilesMapeoInIngesta, documentoTextoInIngesta, asistenteInstruccionesInCanonico, reglasRuteoInIngesta, pagosRecibidosInCanonico, comisionesInCanonico, traspasosInternosInCanonico, inversionistasInCanonico, cuentaAliasInCanonico, supuestosProyectoInCanonico, unidadesInCanonico, avanceObraInCanonico, presupuestoInCanonico, prestamosInCanonico, movimientosCapitalInCanonico, prestamoMovimientosInCanonico, licenciasInCanonico, proyectoEstatusHistorialInCanonico, proyectoFichaInCanonico, unidadVentaComponenteInCanonico } from "./schema";
+import { organizacionesInCanonico, reglasRuteoInIngesta, perfilesMapeoInIngesta, fachadasInCanonico, proyectosInCanonico, usuariosInCanonico, unidadesVentaInCanonico, tercerosInCanonico, documentosInIngesta, proyectoAccesoInCanonico, usersInAuth, partidasInCanonico, cuentasInCanonico, planPagosInCanonico, gastosInCanonico, contratosObraInCanonico, unidadesInCanonico, cuentaAliasInCanonico, inversionistasInCanonico, comisionesInCanonico, traspasosInternosInCanonico, supuestosProyectoInCanonico, pagosRecibidosInCanonico, corridasInIngesta, renglonesInIngesta, avanceObraInCanonico, proformaParametricoInCanonico, tercerosCuentasBancariasInCanonico, telegramVinculacionesInCanonico, telegramConsultasInCanonico, documentoTextoInIngesta, asistenteInstruccionesInCanonico, presupuestoInCanonico, prestamosInCanonico, movimientosCapitalInCanonico, prestamoMovimientosInCanonico, licenciasInCanonico, proyectoEstatusHistorialInCanonico, proyectoFichaInCanonico, unidadVentaComponenteInCanonico } from "./schema";
 
-export const renglonesInIngestaRelations = relations(renglonesInIngesta, ({one}) => ({
-	corridasInIngesta: one(corridasInIngesta, {
-		fields: [renglonesInIngesta.corridaId],
-		references: [corridasInIngesta.id]
-	}),
+export const reglasRuteoInIngestaRelations = relations(reglasRuteoInIngesta, ({one}) => ({
 	organizacionesInCanonico: one(organizacionesInCanonico, {
-		fields: [renglonesInIngesta.organizacionId],
-		references: [organizacionesInCanonico.id]
-	}),
-	usuariosInCanonico: one(usuariosInCanonico, {
-		fields: [renglonesInIngesta.revisadoPor],
-		references: [usuariosInCanonico.id]
-	}),
-}));
-
-export const corridasInIngestaRelations = relations(corridasInIngesta, ({one, many}) => ({
-	renglonesInIngestas: many(renglonesInIngesta),
-	documentosInIngesta: one(documentosInIngesta, {
-		fields: [corridasInIngesta.documentoId],
-		references: [documentosInIngesta.id]
-	}),
-	organizacionesInCanonico: one(organizacionesInCanonico, {
-		fields: [corridasInIngesta.organizacionId],
+		fields: [reglasRuteoInIngesta.organizacionId],
 		references: [organizacionesInCanonico.id]
 	}),
 	perfilesMapeoInIngesta: one(perfilesMapeoInIngesta, {
-		fields: [corridasInIngesta.perfilId],
+		fields: [reglasRuteoInIngesta.perfilId],
 		references: [perfilesMapeoInIngesta.id]
-	}),
-	usuariosInCanonico: one(usuariosInCanonico, {
-		fields: [corridasInIngesta.promovidaPor],
-		references: [usuariosInCanonico.id]
-	}),
-	proyectosInCanonico: one(proyectosInCanonico, {
-		fields: [corridasInIngesta.proyectoId],
-		references: [proyectosInCanonico.id]
 	}),
 }));
 
 export const organizacionesInCanonicoRelations = relations(organizacionesInCanonico, ({many}) => ({
-	renglonesInIngestas: many(renglonesInIngesta),
+	reglasRuteoInIngestas: many(reglasRuteoInIngesta),
+	fachadasInCanonicos: many(fachadasInCanonico),
+	unidadesVentaInCanonicos: many(unidadesVentaInCanonico),
 	usuariosInCanonicos: many(usuariosInCanonico),
-	tercerosCuentasBancariasInCanonicos: many(tercerosCuentasBancariasInCanonico),
-	proformaParametricoInCanonicos: many(proformaParametricoInCanonico),
 	partidasInCanonicos: many(partidasInCanonico),
 	cuentasInCanonicos: many(cuentasInCanonico),
 	planPagosInCanonicos: many(planPagosInCanonico),
 	gastosInCanonicos: many(gastosInCanonico),
-	documentoTextoInIngestas: many(documentoTextoInIngesta),
-	documentosInIngestas: many(documentosInIngesta),
-	asistenteInstruccionesInCanonicos: many(asistenteInstruccionesInCanonico),
-	reglasRuteoInIngestas: many(reglasRuteoInIngesta),
-	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
-	comisionesInCanonicos: many(comisionesInCanonico),
-	perfilesMapeoInIngestas: many(perfilesMapeoInIngesta),
-	traspasosInternosInCanonicos: many(traspasosInternosInCanonico),
 	proyectosInCanonicos: many(proyectosInCanonico),
-	inversionistasInCanonicos: many(inversionistasInCanonico),
+	unidadesInCanonicos: many(unidadesInCanonico),
 	cuentaAliasInCanonicos: many(cuentaAliasInCanonico),
 	tercerosInCanonicos: many(tercerosInCanonico),
+	inversionistasInCanonicos: many(inversionistasInCanonico),
+	comisionesInCanonicos: many(comisionesInCanonico),
+	traspasosInternosInCanonicos: many(traspasosInternosInCanonico),
 	supuestosProyectoInCanonicos: many(supuestosProyectoInCanonico),
-	unidadesInCanonicos: many(unidadesInCanonico),
+	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
+	renglonesInIngestas: many(renglonesInIngesta),
+	documentosInIngestas: many(documentosInIngesta),
+	perfilesMapeoInIngestas: many(perfilesMapeoInIngesta),
 	avanceObraInCanonicos: many(avanceObraInCanonico),
+	proformaParametricoInCanonicos: many(proformaParametricoInCanonico),
+	tercerosCuentasBancariasInCanonicos: many(tercerosCuentasBancariasInCanonico),
+	documentoTextoInIngestas: many(documentoTextoInIngesta),
+	asistenteInstruccionesInCanonicos: many(asistenteInstruccionesInCanonico),
 	presupuestoInCanonicos: many(presupuestoInCanonico),
 	prestamosInCanonicos: many(prestamosInCanonico),
 	movimientosCapitalInCanonicos: many(movimientosCapitalInCanonico),
 	prestamoMovimientosInCanonicos: many(prestamoMovimientosInCanonico),
-	unidadesVentaInCanonicos: many(unidadesVentaInCanonico),
 	licenciasInCanonicos: many(licenciasInCanonico),
 	contratosObraInCanonicos: many(contratosObraInCanonico),
 	corridasInIngestas: many(corridasInIngesta),
@@ -76,8 +49,106 @@ export const organizacionesInCanonicoRelations = relations(organizacionesInCanon
 	proyectoFichaInCanonicos: many(proyectoFichaInCanonico),
 }));
 
+export const perfilesMapeoInIngestaRelations = relations(perfilesMapeoInIngesta, ({one, many}) => ({
+	reglasRuteoInIngestas: many(reglasRuteoInIngesta),
+	unidadesVentaInCanonicos: many(unidadesVentaInCanonico),
+	gastosInCanonicos: many(gastosInCanonico),
+	traspasosInternosInCanonicos: many(traspasosInternosInCanonico),
+	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
+	usuariosInCanonico: one(usuariosInCanonico, {
+		fields: [perfilesMapeoInIngesta.aprobadoPor],
+		references: [usuariosInCanonico.id]
+	}),
+	organizacionesInCanonico: one(organizacionesInCanonico, {
+		fields: [perfilesMapeoInIngesta.organizacionId],
+		references: [organizacionesInCanonico.id]
+	}),
+	movimientosCapitalInCanonicos: many(movimientosCapitalInCanonico),
+	prestamoMovimientosInCanonicos: many(prestamoMovimientosInCanonico),
+	corridasInIngestas: many(corridasInIngesta),
+}));
+
+export const fachadasInCanonicoRelations = relations(fachadasInCanonico, ({one}) => ({
+	organizacionesInCanonico: one(organizacionesInCanonico, {
+		fields: [fachadasInCanonico.organizacionId],
+		references: [organizacionesInCanonico.id]
+	}),
+	proyectosInCanonico: one(proyectosInCanonico, {
+		fields: [fachadasInCanonico.proyectoId],
+		references: [proyectosInCanonico.id]
+	}),
+}));
+
+export const proyectosInCanonicoRelations = relations(proyectosInCanonico, ({one, many}) => ({
+	fachadasInCanonicos: many(fachadasInCanonico),
+	unidadesVentaInCanonicos: many(unidadesVentaInCanonico),
+	proyectoAccesoInCanonicos: many(proyectoAccesoInCanonico),
+	planPagosInCanonicos: many(planPagosInCanonico),
+	gastosInCanonicos: many(gastosInCanonico),
+	organizacionesInCanonico: one(organizacionesInCanonico, {
+		fields: [proyectosInCanonico.organizacionId],
+		references: [organizacionesInCanonico.id]
+	}),
+	unidadesInCanonicos: many(unidadesInCanonico),
+	inversionistasInCanonicos: many(inversionistasInCanonico),
+	comisionesInCanonicos: many(comisionesInCanonico),
+	traspasosInternosInCanonicos: many(traspasosInternosInCanonico),
+	supuestosProyectoInCanonicos: many(supuestosProyectoInCanonico),
+	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
+	documentosInIngestas: many(documentosInIngesta),
+	avanceObraInCanonicos: many(avanceObraInCanonico),
+	proformaParametricoInCanonicos: many(proformaParametricoInCanonico),
+	telegramVinculacionesInCanonicos: many(telegramVinculacionesInCanonico),
+	telegramConsultasInCanonicos: many(telegramConsultasInCanonico),
+	documentoTextoInIngestas: many(documentoTextoInIngesta),
+	presupuestoInCanonicos: many(presupuestoInCanonico),
+	prestamosInCanonicos: many(prestamosInCanonico),
+	movimientosCapitalInCanonicos: many(movimientosCapitalInCanonico),
+	prestamoMovimientosInCanonicos: many(prestamoMovimientosInCanonico),
+	licenciasInCanonicos: many(licenciasInCanonico),
+	contratosObraInCanonicos: many(contratosObraInCanonico),
+	corridasInIngestas: many(corridasInIngesta),
+	proyectoEstatusHistorialInCanonicos: many(proyectoEstatusHistorialInCanonico),
+	proyectoFichaInCanonicos: many(proyectoFichaInCanonico),
+}));
+
+export const unidadesVentaInCanonicoRelations = relations(unidadesVentaInCanonico, ({one, many}) => ({
+	usuariosInCanonico: one(usuariosInCanonico, {
+		fields: [unidadesVentaInCanonico.actualizadoPor],
+		references: [usuariosInCanonico.id]
+	}),
+	tercerosInCanonico: one(tercerosInCanonico, {
+		fields: [unidadesVentaInCanonico.clienteId],
+		references: [tercerosInCanonico.id]
+	}),
+	documentosInIngesta: one(documentosInIngesta, {
+		fields: [unidadesVentaInCanonico.documentoId],
+		references: [documentosInIngesta.id],
+		relationName: "unidadesVentaInCanonico_documentoId_documentosInIngesta_id"
+	}),
+	organizacionesInCanonico: one(organizacionesInCanonico, {
+		fields: [unidadesVentaInCanonico.organizacionId],
+		references: [organizacionesInCanonico.id]
+	}),
+	perfilesMapeoInIngesta: one(perfilesMapeoInIngesta, {
+		fields: [unidadesVentaInCanonico.perfilId],
+		references: [perfilesMapeoInIngesta.id]
+	}),
+	proyectosInCanonico: one(proyectosInCanonico, {
+		fields: [unidadesVentaInCanonico.proyectoId],
+		references: [proyectosInCanonico.id]
+	}),
+	planPagosInCanonicos: many(planPagosInCanonico),
+	comisionesInCanonicos: many(comisionesInCanonico),
+	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
+	documentosInIngestas: many(documentosInIngesta, {
+		relationName: "documentosInIngesta_unidadVentaId_unidadesVentaInCanonico_id"
+	}),
+	unidadVentaComponenteInCanonicos: many(unidadVentaComponenteInCanonico),
+}));
+
 export const usuariosInCanonicoRelations = relations(usuariosInCanonico, ({one, many}) => ({
-	renglonesInIngestas: many(renglonesInIngesta),
+	unidadesVentaInCanonicos: many(unidadesVentaInCanonico),
 	proyectoAccesoInCanonicos: many(proyectoAccesoInCanonico),
 	usersInAuth: one(usersInAuth, {
 		fields: [usuariosInCanonico.id],
@@ -87,138 +158,49 @@ export const usuariosInCanonicoRelations = relations(usuariosInCanonico, ({one, 
 		fields: [usuariosInCanonico.organizacionId],
 		references: [organizacionesInCanonico.id]
 	}),
+	gastosInCanonicos: many(gastosInCanonico),
+	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
+	renglonesInIngestas: many(renglonesInIngesta),
+	documentosInIngestas: many(documentosInIngesta),
+	perfilesMapeoInIngestas: many(perfilesMapeoInIngesta),
+	proformaParametricoInCanonicos: many(proformaParametricoInCanonico),
 	tercerosCuentasBancariasInCanonicos: many(tercerosCuentasBancariasInCanonico),
 	telegramVinculacionesInCanonicos: many(telegramVinculacionesInCanonico),
-	proformaParametricoInCanonicos: many(proformaParametricoInCanonico),
-	gastosInCanonicos: many(gastosInCanonico),
-	documentosInIngestas: many(documentosInIngesta),
 	asistenteInstruccionesInCanonicos: many(asistenteInstruccionesInCanonico),
-	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
-	perfilesMapeoInIngestas: many(perfilesMapeoInIngesta),
-	unidadesVentaInCanonicos: many(unidadesVentaInCanonico),
 	licenciasInCanonicos: many(licenciasInCanonico),
 	contratosObraInCanonicos: many(contratosObraInCanonico),
 	corridasInIngestas: many(corridasInIngesta),
 	proyectoEstatusHistorialInCanonicos: many(proyectoEstatusHistorialInCanonico),
 	proyectoFichaInCanonicos: many(proyectoFichaInCanonico),
-}));
-
-export const proyectoAccesoInCanonicoRelations = relations(proyectoAccesoInCanonico, ({one}) => ({
-	proyectosInCanonico: one(proyectosInCanonico, {
-		fields: [proyectoAccesoInCanonico.proyectoId],
-		references: [proyectosInCanonico.id]
-	}),
-	usuariosInCanonico: one(usuariosInCanonico, {
-		fields: [proyectoAccesoInCanonico.usuarioId],
-		references: [usuariosInCanonico.id]
-	}),
-}));
-
-export const proyectosInCanonicoRelations = relations(proyectosInCanonico, ({one, many}) => ({
-	proyectoAccesoInCanonicos: many(proyectoAccesoInCanonico),
-	telegramVinculacionesInCanonicos: many(telegramVinculacionesInCanonico),
-	proformaParametricoInCanonicos: many(proformaParametricoInCanonico),
-	planPagosInCanonicos: many(planPagosInCanonico),
-	telegramConsultasInCanonicos: many(telegramConsultasInCanonico),
-	gastosInCanonicos: many(gastosInCanonico),
-	documentoTextoInIngestas: many(documentoTextoInIngesta),
-	documentosInIngestas: many(documentosInIngesta),
-	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
-	comisionesInCanonicos: many(comisionesInCanonico),
-	traspasosInternosInCanonicos: many(traspasosInternosInCanonico),
-	organizacionesInCanonico: one(organizacionesInCanonico, {
-		fields: [proyectosInCanonico.organizacionId],
-		references: [organizacionesInCanonico.id]
-	}),
-	inversionistasInCanonicos: many(inversionistasInCanonico),
-	supuestosProyectoInCanonicos: many(supuestosProyectoInCanonico),
-	unidadesInCanonicos: many(unidadesInCanonico),
-	avanceObraInCanonicos: many(avanceObraInCanonico),
-	presupuestoInCanonicos: many(presupuestoInCanonico),
-	prestamosInCanonicos: many(prestamosInCanonico),
-	movimientosCapitalInCanonicos: many(movimientosCapitalInCanonico),
-	prestamoMovimientosInCanonicos: many(prestamoMovimientosInCanonico),
-	unidadesVentaInCanonicos: many(unidadesVentaInCanonico),
-	licenciasInCanonicos: many(licenciasInCanonico),
-	contratosObraInCanonicos: many(contratosObraInCanonico),
-	corridasInIngestas: many(corridasInIngesta),
-	proyectoEstatusHistorialInCanonicos: many(proyectoEstatusHistorialInCanonico),
-	proyectoFichaInCanonicos: many(proyectoFichaInCanonico),
-}));
-
-export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
-	usuariosInCanonicos: many(usuariosInCanonico),
-}));
-
-export const tercerosCuentasBancariasInCanonicoRelations = relations(tercerosCuentasBancariasInCanonico, ({one}) => ({
-	usuariosInCanonico: one(usuariosInCanonico, {
-		fields: [tercerosCuentasBancariasInCanonico.creadoPor],
-		references: [usuariosInCanonico.id]
-	}),
-	organizacionesInCanonico: one(organizacionesInCanonico, {
-		fields: [tercerosCuentasBancariasInCanonico.organizacionId],
-		references: [organizacionesInCanonico.id]
-	}),
-	tercerosInCanonico: one(tercerosInCanonico, {
-		fields: [tercerosCuentasBancariasInCanonico.terceroId],
-		references: [tercerosInCanonico.id]
-	}),
 }));
 
 export const tercerosInCanonicoRelations = relations(tercerosInCanonico, ({one, many}) => ({
-	tercerosCuentasBancariasInCanonicos: many(tercerosCuentasBancariasInCanonico),
+	unidadesVentaInCanonicos: many(unidadesVentaInCanonico),
 	planPagosInCanonicos: many(planPagosInCanonico),
 	gastosInCanonicos: many(gastosInCanonico),
-	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
-	comisionesInCanonicos: many(comisionesInCanonico),
-	traspasosInternosInCanonicos: many(traspasosInternosInCanonico),
-	inversionistasInCanonicos: many(inversionistasInCanonico),
 	organizacionesInCanonico: one(organizacionesInCanonico, {
 		fields: [tercerosInCanonico.organizacionId],
 		references: [organizacionesInCanonico.id]
 	}),
+	inversionistasInCanonicos: many(inversionistasInCanonico),
+	comisionesInCanonicos: many(comisionesInCanonico),
+	traspasosInternosInCanonicos: many(traspasosInternosInCanonico),
+	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
+	tercerosCuentasBancariasInCanonicos: many(tercerosCuentasBancariasInCanonico),
 	prestamosInCanonicos: many(prestamosInCanonico),
 	movimientosCapitalInCanonicos: many(movimientosCapitalInCanonico),
-	unidadesVentaInCanonicos: many(unidadesVentaInCanonico),
 	contratosObraInCanonicos: many(contratosObraInCanonico),
 }));
 
-export const telegramVinculacionesInCanonicoRelations = relations(telegramVinculacionesInCanonico, ({one, many}) => ({
-	proyectosInCanonico: one(proyectosInCanonico, {
-		fields: [telegramVinculacionesInCanonico.proyectoActivoId],
-		references: [proyectosInCanonico.id]
-	}),
-	usuariosInCanonico: one(usuariosInCanonico, {
-		fields: [telegramVinculacionesInCanonico.usuarioId],
-		references: [usuariosInCanonico.id]
-	}),
-	telegramConsultasInCanonicos: many(telegramConsultasInCanonico),
-}));
-
-export const proformaParametricoInCanonicoRelations = relations(proformaParametricoInCanonico, ({one}) => ({
-	usuariosInCanonico: one(usuariosInCanonico, {
-		fields: [proformaParametricoInCanonico.creadoPor],
-		references: [usuariosInCanonico.id]
-	}),
-	documentosInIngesta: one(documentosInIngesta, {
-		fields: [proformaParametricoInCanonico.documentoId],
-		references: [documentosInIngesta.id]
-	}),
-	organizacionesInCanonico: one(organizacionesInCanonico, {
-		fields: [proformaParametricoInCanonico.organizacionId],
-		references: [organizacionesInCanonico.id]
-	}),
-	proyectosInCanonico: one(proyectosInCanonico, {
-		fields: [proformaParametricoInCanonico.proyectoId],
-		references: [proyectosInCanonico.id]
-	}),
-}));
-
 export const documentosInIngestaRelations = relations(documentosInIngesta, ({one, many}) => ({
-	proformaParametricoInCanonicos: many(proformaParametricoInCanonico),
+	unidadesVentaInCanonicos: many(unidadesVentaInCanonico, {
+		relationName: "unidadesVentaInCanonico_documentoId_documentosInIngesta_id"
+	}),
 	planPagosInCanonicos: many(planPagosInCanonico),
 	gastosInCanonicos: many(gastosInCanonico),
-	documentoTextoInIngestas: many(documentoTextoInIngesta),
+	comisionesInCanonicos: many(comisionesInCanonico),
+	traspasosInternosInCanonicos: many(traspasosInternosInCanonico),
+	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
 	organizacionesInCanonico: one(organizacionesInCanonico, {
 		fields: [documentosInIngesta.organizacionId],
 		references: [organizacionesInCanonico.id]
@@ -236,19 +218,30 @@ export const documentosInIngestaRelations = relations(documentosInIngesta, ({one
 		references: [unidadesVentaInCanonico.id],
 		relationName: "documentosInIngesta_unidadVentaId_unidadesVentaInCanonico_id"
 	}),
-	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
-	comisionesInCanonicos: many(comisionesInCanonico),
-	traspasosInternosInCanonicos: many(traspasosInternosInCanonico),
+	proformaParametricoInCanonicos: many(proformaParametricoInCanonico),
+	documentoTextoInIngestas: many(documentoTextoInIngesta),
 	presupuestoInCanonicos: many(presupuestoInCanonico),
 	movimientosCapitalInCanonicos: many(movimientosCapitalInCanonico),
 	prestamoMovimientosInCanonicos: many(prestamoMovimientosInCanonico),
-	unidadesVentaInCanonicos: many(unidadesVentaInCanonico, {
-		relationName: "unidadesVentaInCanonico_documentoId_documentosInIngesta_id"
-	}),
 	licenciasInCanonicos: many(licenciasInCanonico),
 	contratosObraInCanonicos: many(contratosObraInCanonico),
 	corridasInIngestas: many(corridasInIngesta),
 	proyectoFichaInCanonicos: many(proyectoFichaInCanonico),
+}));
+
+export const proyectoAccesoInCanonicoRelations = relations(proyectoAccesoInCanonico, ({one}) => ({
+	proyectosInCanonico: one(proyectosInCanonico, {
+		fields: [proyectoAccesoInCanonico.proyectoId],
+		references: [proyectosInCanonico.id]
+	}),
+	usuariosInCanonico: one(usuariosInCanonico, {
+		fields: [proyectoAccesoInCanonico.usuarioId],
+		references: [usuariosInCanonico.id]
+	}),
+}));
+
+export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
+	usuariosInCanonicos: many(usuariosInCanonico),
 }));
 
 export const partidasInCanonicoRelations = relations(partidasInCanonico, ({one, many}) => ({
@@ -280,14 +273,14 @@ export const cuentasInCanonicoRelations = relations(cuentasInCanonico, ({one, ma
 		references: [organizacionesInCanonico.id]
 	}),
 	gastosInCanonicos: many(gastosInCanonico),
-	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
+	cuentaAliasInCanonicos: many(cuentaAliasInCanonico),
 	traspasosInternosInCanonicos_cuentaDestinoId: many(traspasosInternosInCanonico, {
 		relationName: "traspasosInternosInCanonico_cuentaDestinoId_cuentasInCanonico_id"
 	}),
 	traspasosInternosInCanonicos_cuentaOrigenId: many(traspasosInternosInCanonico, {
 		relationName: "traspasosInternosInCanonico_cuentaOrigenId_cuentasInCanonico_id"
 	}),
-	cuentaAliasInCanonicos: many(cuentaAliasInCanonico),
+	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
 	movimientosCapitalInCanonicos: many(movimientosCapitalInCanonico),
 	prestamoMovimientosInCanonicos: many(prestamoMovimientosInCanonico),
 }));
@@ -322,52 +315,6 @@ export const planPagosInCanonicoRelations = relations(planPagosInCanonico, ({one
 		references: [unidadesVentaInCanonico.id]
 	}),
 	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
-}));
-
-export const unidadesVentaInCanonicoRelations = relations(unidadesVentaInCanonico, ({one, many}) => ({
-	planPagosInCanonicos: many(planPagosInCanonico),
-	documentosInIngestas: many(documentosInIngesta, {
-		relationName: "documentosInIngesta_unidadVentaId_unidadesVentaInCanonico_id"
-	}),
-	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
-	comisionesInCanonicos: many(comisionesInCanonico),
-	usuariosInCanonico: one(usuariosInCanonico, {
-		fields: [unidadesVentaInCanonico.actualizadoPor],
-		references: [usuariosInCanonico.id]
-	}),
-	tercerosInCanonico: one(tercerosInCanonico, {
-		fields: [unidadesVentaInCanonico.clienteId],
-		references: [tercerosInCanonico.id]
-	}),
-	documentosInIngesta: one(documentosInIngesta, {
-		fields: [unidadesVentaInCanonico.documentoId],
-		references: [documentosInIngesta.id],
-		relationName: "unidadesVentaInCanonico_documentoId_documentosInIngesta_id"
-	}),
-	organizacionesInCanonico: one(organizacionesInCanonico, {
-		fields: [unidadesVentaInCanonico.organizacionId],
-		references: [organizacionesInCanonico.id]
-	}),
-	perfilesMapeoInIngesta: one(perfilesMapeoInIngesta, {
-		fields: [unidadesVentaInCanonico.perfilId],
-		references: [perfilesMapeoInIngesta.id]
-	}),
-	proyectosInCanonico: one(proyectosInCanonico, {
-		fields: [unidadesVentaInCanonico.proyectoId],
-		references: [proyectosInCanonico.id]
-	}),
-	unidadVentaComponenteInCanonicos: many(unidadVentaComponenteInCanonico),
-}));
-
-export const telegramConsultasInCanonicoRelations = relations(telegramConsultasInCanonico, ({one}) => ({
-	proyectosInCanonico: one(proyectosInCanonico, {
-		fields: [telegramConsultasInCanonico.proyectoId],
-		references: [proyectosInCanonico.id]
-	}),
-	telegramVinculacionesInCanonico: one(telegramVinculacionesInCanonico, {
-		fields: [telegramConsultasInCanonico.vinculacionId],
-		references: [telegramVinculacionesInCanonico.id]
-	}),
 }));
 
 export const gastosInCanonicoRelations = relations(gastosInCanonico, ({one, many}) => ({
@@ -461,98 +408,41 @@ export const contratosObraInCanonicoRelations = relations(contratosObraInCanonic
 	}),
 }));
 
-export const perfilesMapeoInIngestaRelations = relations(perfilesMapeoInIngesta, ({one, many}) => ({
-	gastosInCanonicos: many(gastosInCanonico),
-	reglasRuteoInIngestas: many(reglasRuteoInIngesta),
-	pagosRecibidosInCanonicos: many(pagosRecibidosInCanonico),
-	usuariosInCanonico: one(usuariosInCanonico, {
-		fields: [perfilesMapeoInIngesta.aprobadoPor],
-		references: [usuariosInCanonico.id]
-	}),
+export const unidadesInCanonicoRelations = relations(unidadesInCanonico, ({one, many}) => ({
 	organizacionesInCanonico: one(organizacionesInCanonico, {
-		fields: [perfilesMapeoInIngesta.organizacionId],
-		references: [organizacionesInCanonico.id]
-	}),
-	traspasosInternosInCanonicos: many(traspasosInternosInCanonico),
-	movimientosCapitalInCanonicos: many(movimientosCapitalInCanonico),
-	prestamoMovimientosInCanonicos: many(prestamoMovimientosInCanonico),
-	unidadesVentaInCanonicos: many(unidadesVentaInCanonico),
-	corridasInIngestas: many(corridasInIngesta),
-}));
-
-export const documentoTextoInIngestaRelations = relations(documentoTextoInIngesta, ({one}) => ({
-	documentosInIngesta: one(documentosInIngesta, {
-		fields: [documentoTextoInIngesta.documentoId],
-		references: [documentosInIngesta.id]
-	}),
-	organizacionesInCanonico: one(organizacionesInCanonico, {
-		fields: [documentoTextoInIngesta.organizacionId],
+		fields: [unidadesInCanonico.organizacionId],
 		references: [organizacionesInCanonico.id]
 	}),
 	proyectosInCanonico: one(proyectosInCanonico, {
-		fields: [documentoTextoInIngesta.proyectoId],
+		fields: [unidadesInCanonico.proyectoId],
 		references: [proyectosInCanonico.id]
 	}),
+	unidadVentaComponenteInCanonicos: many(unidadVentaComponenteInCanonico),
 }));
 
-export const asistenteInstruccionesInCanonicoRelations = relations(asistenteInstruccionesInCanonico, ({one}) => ({
-	usuariosInCanonico: one(usuariosInCanonico, {
-		fields: [asistenteInstruccionesInCanonico.creadoPor],
-		references: [usuariosInCanonico.id]
-	}),
-	organizacionesInCanonico: one(organizacionesInCanonico, {
-		fields: [asistenteInstruccionesInCanonico.organizacionId],
-		references: [organizacionesInCanonico.id]
-	}),
-}));
-
-export const reglasRuteoInIngestaRelations = relations(reglasRuteoInIngesta, ({one}) => ({
-	organizacionesInCanonico: one(organizacionesInCanonico, {
-		fields: [reglasRuteoInIngesta.organizacionId],
-		references: [organizacionesInCanonico.id]
-	}),
-	perfilesMapeoInIngesta: one(perfilesMapeoInIngesta, {
-		fields: [reglasRuteoInIngesta.perfilId],
-		references: [perfilesMapeoInIngesta.id]
-	}),
-}));
-
-export const pagosRecibidosInCanonicoRelations = relations(pagosRecibidosInCanonico, ({one}) => ({
-	tercerosInCanonico: one(tercerosInCanonico, {
-		fields: [pagosRecibidosInCanonico.clienteId],
-		references: [tercerosInCanonico.id]
-	}),
-	usuariosInCanonico: one(usuariosInCanonico, {
-		fields: [pagosRecibidosInCanonico.creadoPor],
-		references: [usuariosInCanonico.id]
-	}),
+export const cuentaAliasInCanonicoRelations = relations(cuentaAliasInCanonico, ({one}) => ({
 	cuentasInCanonico: one(cuentasInCanonico, {
-		fields: [pagosRecibidosInCanonico.cuentaId],
+		fields: [cuentaAliasInCanonico.cuentaId],
 		references: [cuentasInCanonico.id]
 	}),
-	documentosInIngesta: one(documentosInIngesta, {
-		fields: [pagosRecibidosInCanonico.documentoId],
-		references: [documentosInIngesta.id]
-	}),
 	organizacionesInCanonico: one(organizacionesInCanonico, {
-		fields: [pagosRecibidosInCanonico.organizacionId],
+		fields: [cuentaAliasInCanonico.organizacionId],
 		references: [organizacionesInCanonico.id]
 	}),
-	perfilesMapeoInIngesta: one(perfilesMapeoInIngesta, {
-		fields: [pagosRecibidosInCanonico.perfilId],
-		references: [perfilesMapeoInIngesta.id]
-	}),
-	planPagosInCanonico: one(planPagosInCanonico, {
-		fields: [pagosRecibidosInCanonico.planPagoId],
-		references: [planPagosInCanonico.id]
+}));
+
+export const inversionistasInCanonicoRelations = relations(inversionistasInCanonico, ({one}) => ({
+	organizacionesInCanonico: one(organizacionesInCanonico, {
+		fields: [inversionistasInCanonico.organizacionId],
+		references: [organizacionesInCanonico.id]
 	}),
 	proyectosInCanonico: one(proyectosInCanonico, {
-		fields: [pagosRecibidosInCanonico.proyectoId],
+		fields: [inversionistasInCanonico.proyectoId],
 		references: [proyectosInCanonico.id]
 	}),
-	unidadesVentaInCanonico: one(unidadesVentaInCanonico, {
-		fields: [pagosRecibidosInCanonico.unidadVentaId],
-		references: [unidadesVentaInCanonico.id]
+	tercerosInCanonico: one(tercerosInCanonico, {
+		fields: [inversionistasInCanonico.terceroId],
+		references: [tercerosInCanonico.id]
 	}),
 }));
 
@@ -616,32 +506,6 @@ export const traspasosInternosInCanonicoRelations = relations(traspasosInternosI
 	}),
 }));
 
-export const inversionistasInCanonicoRelations = relations(inversionistasInCanonico, ({one}) => ({
-	organizacionesInCanonico: one(organizacionesInCanonico, {
-		fields: [inversionistasInCanonico.organizacionId],
-		references: [organizacionesInCanonico.id]
-	}),
-	proyectosInCanonico: one(proyectosInCanonico, {
-		fields: [inversionistasInCanonico.proyectoId],
-		references: [proyectosInCanonico.id]
-	}),
-	tercerosInCanonico: one(tercerosInCanonico, {
-		fields: [inversionistasInCanonico.terceroId],
-		references: [tercerosInCanonico.id]
-	}),
-}));
-
-export const cuentaAliasInCanonicoRelations = relations(cuentaAliasInCanonico, ({one}) => ({
-	cuentasInCanonico: one(cuentasInCanonico, {
-		fields: [cuentaAliasInCanonico.cuentaId],
-		references: [cuentasInCanonico.id]
-	}),
-	organizacionesInCanonico: one(organizacionesInCanonico, {
-		fields: [cuentaAliasInCanonico.organizacionId],
-		references: [organizacionesInCanonico.id]
-	}),
-}));
-
 export const supuestosProyectoInCanonicoRelations = relations(supuestosProyectoInCanonico, ({one, many}) => ({
 	organizacionesInCanonico: one(organizacionesInCanonico, {
 		fields: [supuestosProyectoInCanonico.organizacionId],
@@ -661,16 +525,82 @@ export const supuestosProyectoInCanonicoRelations = relations(supuestosProyectoI
 	}),
 }));
 
-export const unidadesInCanonicoRelations = relations(unidadesInCanonico, ({one, many}) => ({
+export const pagosRecibidosInCanonicoRelations = relations(pagosRecibidosInCanonico, ({one}) => ({
+	tercerosInCanonico: one(tercerosInCanonico, {
+		fields: [pagosRecibidosInCanonico.clienteId],
+		references: [tercerosInCanonico.id]
+	}),
+	usuariosInCanonico: one(usuariosInCanonico, {
+		fields: [pagosRecibidosInCanonico.creadoPor],
+		references: [usuariosInCanonico.id]
+	}),
+	cuentasInCanonico: one(cuentasInCanonico, {
+		fields: [pagosRecibidosInCanonico.cuentaId],
+		references: [cuentasInCanonico.id]
+	}),
+	documentosInIngesta: one(documentosInIngesta, {
+		fields: [pagosRecibidosInCanonico.documentoId],
+		references: [documentosInIngesta.id]
+	}),
 	organizacionesInCanonico: one(organizacionesInCanonico, {
-		fields: [unidadesInCanonico.organizacionId],
+		fields: [pagosRecibidosInCanonico.organizacionId],
 		references: [organizacionesInCanonico.id]
 	}),
+	perfilesMapeoInIngesta: one(perfilesMapeoInIngesta, {
+		fields: [pagosRecibidosInCanonico.perfilId],
+		references: [perfilesMapeoInIngesta.id]
+	}),
+	planPagosInCanonico: one(planPagosInCanonico, {
+		fields: [pagosRecibidosInCanonico.planPagoId],
+		references: [planPagosInCanonico.id]
+	}),
 	proyectosInCanonico: one(proyectosInCanonico, {
-		fields: [unidadesInCanonico.proyectoId],
+		fields: [pagosRecibidosInCanonico.proyectoId],
 		references: [proyectosInCanonico.id]
 	}),
-	unidadVentaComponenteInCanonicos: many(unidadVentaComponenteInCanonico),
+	unidadesVentaInCanonico: one(unidadesVentaInCanonico, {
+		fields: [pagosRecibidosInCanonico.unidadVentaId],
+		references: [unidadesVentaInCanonico.id]
+	}),
+}));
+
+export const renglonesInIngestaRelations = relations(renglonesInIngesta, ({one}) => ({
+	corridasInIngesta: one(corridasInIngesta, {
+		fields: [renglonesInIngesta.corridaId],
+		references: [corridasInIngesta.id]
+	}),
+	organizacionesInCanonico: one(organizacionesInCanonico, {
+		fields: [renglonesInIngesta.organizacionId],
+		references: [organizacionesInCanonico.id]
+	}),
+	usuariosInCanonico: one(usuariosInCanonico, {
+		fields: [renglonesInIngesta.revisadoPor],
+		references: [usuariosInCanonico.id]
+	}),
+}));
+
+export const corridasInIngestaRelations = relations(corridasInIngesta, ({one, many}) => ({
+	renglonesInIngestas: many(renglonesInIngesta),
+	documentosInIngesta: one(documentosInIngesta, {
+		fields: [corridasInIngesta.documentoId],
+		references: [documentosInIngesta.id]
+	}),
+	organizacionesInCanonico: one(organizacionesInCanonico, {
+		fields: [corridasInIngesta.organizacionId],
+		references: [organizacionesInCanonico.id]
+	}),
+	perfilesMapeoInIngesta: one(perfilesMapeoInIngesta, {
+		fields: [corridasInIngesta.perfilId],
+		references: [perfilesMapeoInIngesta.id]
+	}),
+	usuariosInCanonico: one(usuariosInCanonico, {
+		fields: [corridasInIngesta.promovidaPor],
+		references: [usuariosInCanonico.id]
+	}),
+	proyectosInCanonico: one(proyectosInCanonico, {
+		fields: [corridasInIngesta.proyectoId],
+		references: [proyectosInCanonico.id]
+	}),
 }));
 
 export const avanceObraInCanonicoRelations = relations(avanceObraInCanonico, ({one}) => ({
@@ -685,6 +615,89 @@ export const avanceObraInCanonicoRelations = relations(avanceObraInCanonico, ({o
 	proyectosInCanonico: one(proyectosInCanonico, {
 		fields: [avanceObraInCanonico.proyectoId],
 		references: [proyectosInCanonico.id]
+	}),
+}));
+
+export const proformaParametricoInCanonicoRelations = relations(proformaParametricoInCanonico, ({one}) => ({
+	usuariosInCanonico: one(usuariosInCanonico, {
+		fields: [proformaParametricoInCanonico.creadoPor],
+		references: [usuariosInCanonico.id]
+	}),
+	documentosInIngesta: one(documentosInIngesta, {
+		fields: [proformaParametricoInCanonico.documentoId],
+		references: [documentosInIngesta.id]
+	}),
+	organizacionesInCanonico: one(organizacionesInCanonico, {
+		fields: [proformaParametricoInCanonico.organizacionId],
+		references: [organizacionesInCanonico.id]
+	}),
+	proyectosInCanonico: one(proyectosInCanonico, {
+		fields: [proformaParametricoInCanonico.proyectoId],
+		references: [proyectosInCanonico.id]
+	}),
+}));
+
+export const tercerosCuentasBancariasInCanonicoRelations = relations(tercerosCuentasBancariasInCanonico, ({one}) => ({
+	usuariosInCanonico: one(usuariosInCanonico, {
+		fields: [tercerosCuentasBancariasInCanonico.creadoPor],
+		references: [usuariosInCanonico.id]
+	}),
+	organizacionesInCanonico: one(organizacionesInCanonico, {
+		fields: [tercerosCuentasBancariasInCanonico.organizacionId],
+		references: [organizacionesInCanonico.id]
+	}),
+	tercerosInCanonico: one(tercerosInCanonico, {
+		fields: [tercerosCuentasBancariasInCanonico.terceroId],
+		references: [tercerosInCanonico.id]
+	}),
+}));
+
+export const telegramVinculacionesInCanonicoRelations = relations(telegramVinculacionesInCanonico, ({one, many}) => ({
+	proyectosInCanonico: one(proyectosInCanonico, {
+		fields: [telegramVinculacionesInCanonico.proyectoActivoId],
+		references: [proyectosInCanonico.id]
+	}),
+	usuariosInCanonico: one(usuariosInCanonico, {
+		fields: [telegramVinculacionesInCanonico.usuarioId],
+		references: [usuariosInCanonico.id]
+	}),
+	telegramConsultasInCanonicos: many(telegramConsultasInCanonico),
+}));
+
+export const telegramConsultasInCanonicoRelations = relations(telegramConsultasInCanonico, ({one}) => ({
+	proyectosInCanonico: one(proyectosInCanonico, {
+		fields: [telegramConsultasInCanonico.proyectoId],
+		references: [proyectosInCanonico.id]
+	}),
+	telegramVinculacionesInCanonico: one(telegramVinculacionesInCanonico, {
+		fields: [telegramConsultasInCanonico.vinculacionId],
+		references: [telegramVinculacionesInCanonico.id]
+	}),
+}));
+
+export const documentoTextoInIngestaRelations = relations(documentoTextoInIngesta, ({one}) => ({
+	documentosInIngesta: one(documentosInIngesta, {
+		fields: [documentoTextoInIngesta.documentoId],
+		references: [documentosInIngesta.id]
+	}),
+	organizacionesInCanonico: one(organizacionesInCanonico, {
+		fields: [documentoTextoInIngesta.organizacionId],
+		references: [organizacionesInCanonico.id]
+	}),
+	proyectosInCanonico: one(proyectosInCanonico, {
+		fields: [documentoTextoInIngesta.proyectoId],
+		references: [proyectosInCanonico.id]
+	}),
+}));
+
+export const asistenteInstruccionesInCanonicoRelations = relations(asistenteInstruccionesInCanonico, ({one}) => ({
+	usuariosInCanonico: one(usuariosInCanonico, {
+		fields: [asistenteInstruccionesInCanonico.creadoPor],
+		references: [usuariosInCanonico.id]
+	}),
+	organizacionesInCanonico: one(organizacionesInCanonico, {
+		fields: [asistenteInstruccionesInCanonico.organizacionId],
+		references: [organizacionesInCanonico.id]
 	}),
 }));
 

@@ -1,6 +1,6 @@
 # 068 · Pasar Rubén Darío 71 y su fachada a producción
 
-**Estado:** plan, **sin aprobar**. Nada de esto se ha corrido contra producción.
+**Estado:** en curso. Pasos 0, 1 y 2 hechos el 14-dic-2026 (§9). Faltan el merge (paso 3) y los datos (pasos 4 y 5).
 **Escrito:** 11-dic-2026, a pedido de Alberto ("súbelo al real").
 **Depende de:** task 066 (rama `task-066-rd71-fachada`, terminada y probada en local).
 
@@ -93,6 +93,7 @@ psql "$SESSION_POOLER_URL" -v ON_ERROR_STOP=1 -f Desarrollo/plataforma/db/052_fi
 
 **Verificación:**
 - `md5_vistas_lectura.sql` antes y después de 050 y de 051: idénticos para los proyectos existentes.
+- ✅ *Corrección del 14-dic-2026: en producción ningún presupuesto tiene partidas `financiamiento`, así que la 052 no movió ninguna cifra. Lo que sigue era la suposición del plan.*
 - ⚠️ **052 cambia la utilidad proyectada de San Jerónimo**: su "Gasto Financiero" deja de restarse (decisión D4 de Alberto). Se repite la consulta del paso 0 y se anota la diferencia aquí. Si la diferencia no es exactamente el monto de las partidas `financiamiento` de San Jerónimo, se para.
 - La compuerta (`npm run datos:validar`) da lo mismo que en el paso 0.
 - La app de producción (código viejo) sigue abriendo Resumen, Inventario y Cobranza de San Jerónimo sin errores.
@@ -176,3 +177,15 @@ Base local (Supabase en Docker) reconstruida desde cero con la serie 000–052. 
 | 3 | Merge del PR | Alberto | |
 | 4a–4e | Datos de RD71 | Alberto | |
 | 5 | Promoción de egresos | Alberto | |
+
+## 9 · Bitácora de producción
+
+**14-dic-2026 — pasos 0, 1 y 2, con el sí de Alberto en el chat.** La confirmación de Alex que pide `PROTOCOLO.md` §5 no consta aquí.
+
+- **Antes:** el proyecto de Supabase estaba pausado; Alberto lo reactivó. Producción corre Postgres 17.12, y las migraciones solo se habían probado en 15.
+- **Ensayo en Postgres 17 desechable:** serie completa, revertir y reaplicar 050–052, sus tres pruebas y `pruebas:alcance` (198) en verde.
+- **Paso 0:** 050–052 sin aplicar, RD71 no existe, perfil `modelo_financiero_ai` activo y aprobado, buckets `expedientes` e `ingesta` presentes.
+- **Paso 1:** tres volcados (esquema, datos y completo) en `~/respaldos/`, fuera del repo. El completo se restauró en una base desechable: 38 tablas con los mismos conteos y 22 vistas idénticas a producción. La copia se borró al terminar. No incluye `auth` ni los archivos de Storage.
+- **Paso 2:** 050, 051 y 052 aplicadas una por una. Después de cada una, las 22 vistas `lectura.*` dieron las mismas cifras (sin contar las columnas nuevas) y la página de login siguió respondiendo. No se probaron las pantallas con sesión iniciada.
+- **`db:pull`:** mismas columnas y vistas que el `schema.ts` editado a mano. Cambian el orden, la escritura de algunas expresiones, las relaciones de `fachadas` y el check de `pagos_recibidos.forma_pago`, que estaba atrasado.
+- **Ensayo de Vercel (B4):** el entorno *Preview* no tiene `DATABASE_URL`, así que su build falla; no apunta a producción.
