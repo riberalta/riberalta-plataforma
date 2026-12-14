@@ -67,7 +67,11 @@ VERDE, ROJO, AMARILLO, GRIS, RESET = (
 # Sin este filtro, el día que el task 010 promueva la primera corrección de un
 # gasto, la versión vieja y la nueva se suman las dos. **No revienta: cuenta de
 # más**, que es el modo de falla que esta compuerta existe para atrapar.
-BITEMPORALES = frozenset({"gastos"})
+#
+# 066 (RD71, fase 3): `plan_pagos` entra a la lista porque la comparación por
+# unidad lo lee (lo pactado de una aportada con plan). Solo se agrega una tabla
+# que antes no se leía: ninguna cifra existente cambia.
+BITEMPORALES = frozenset({"gastos", "plan_pagos"})
 
 # `partidas` es catálogo de organización y **no tiene `proyecto_id`**. Acotarla
 # por proyecto no sería defensa de más: sería una columna inexistente.
@@ -236,6 +240,61 @@ def dec(valor) -> Decimal:
     return Decimal(str(valor))
 
 
+_POR_UNIDAD: dict[str, dict] | None = None
+
+
+def por_unidad() -> dict[str, dict]:
+    """Calcula una sola vez por corrida (`main` lo reinicia) y reparte el resultado."""
+    global _POR_UNIDAD
+    if _POR_UNIDAD is None:
+        _POR_UNIDAD = _calcular_por_unidad()
+    return _POR_UNIDAD
+
+
+def _calcular_por_unidad() -> dict[str, dict]:
+    """Pagado y por cobrar de cada unidad, desde las tablas base (066, fase 3).
+
+    Implementación independiente de `lectura.v_unidades`, como el resto de este
+    archivo. Reglas (050 + D5): `pagado` = caja + especie/permuta aplicados a la
+    unidad; `por_cobrar` = precio − pagado; en una `aportada` es 0 sin plan de
+    pagos y `pactado_total − pagado` con plan. `por_cobrar` es None si la
+    unidad no tiene precio (mismo nulo que la vista).
+    """
+    unidades = leer("unidades_venta")
+    pagos = leer("pagos_recibidos")
+    plan = leer("plan_pagos")
+
+    pagado: dict[str, Decimal] = defaultdict(Decimal)
+    especie: dict[str, Decimal] = defaultdict(Decimal)
+    for p in pagos:
+        if p.get("unidad_venta_id") and p.get("cancelado") in ("False", "false", "", None):
+            pagado[p["unidad_venta_id"]] += dec(p["monto"])
+            if (p.get("forma_pago") or "") in ("especie", "permuta"):
+                especie[p["unidad_venta_id"]] += dec(p["monto"])
+    pactado: dict[str, Decimal] = defaultdict(Decimal)
+    for pl in plan:
+        if pl.get("unidad_venta_id"):
+            pactado[pl["unidad_venta_id"]] += dec(pl["monto"])
+
+    resultado: dict[str, dict] = {}
+    for u in unidades:
+        uid = u["id"]
+        if u["estatus"] == "aportada":
+            por_cobrar = pactado[uid] - pagado[uid] if uid in pactado else Decimal(0)
+        elif u.get("precio_lista") in (None, ""):
+            por_cobrar = None
+        else:
+            por_cobrar = dec(u["precio_lista"]) - pagado[uid]
+        resultado[u["etiqueta"]] = {
+            "estatus": u["estatus"],
+            "pagado": pagado[uid],
+            "pagado_caja": pagado[uid] - especie[uid],
+            "pagado_especie": especie[uid],
+            "por_cobrar": por_cobrar,
+        }
+    return resultado
+
+
 def calcular() -> dict:
     """Reproduce lectura.v_pyl, v_valor_proyecto e v_inventario desde los CSV."""
     gastos = leer("gastos")
@@ -248,31 +307,84 @@ def calcular() -> dict:
 
     egresos = sum(dec(g["monto"]) for g in gastos)
     valor_total = sum(dec(u["precio_lista"]) for u in unidades_venta)
+    # 050 (task 066): una unidad `aportada` (permuta) no es venta ni está a la
+    # venta. v_valor_proyecto.vendido excluye disponible Y aportada; valor_total
+    # la sigue incluyendo. Sin aportadas, la cifra es idéntica a la de antes.
     vendido = sum(
-        dec(u["precio_lista"]) for u in unidades_venta if u["estatus"] != "disponible"
+        dec(u["precio_lista"]) for u in unidades_venta
+        if u["estatus"] not in ("disponible", "aportada")
     )
+    aportadas = sum(1 for u in unidades_venta if u["estatus"] == "aportada")
     por_vender = sum(
         dec(u["precio_lista"]) for u in unidades_venta if u["estatus"] == "disponible"
     )
     # El cobrado solo cuenta pagos aplicados a una unidad, igual que v_unidades.
+    # 050: y solo caja. forma_pago 'especie' / 'permuta' no es caja: va aparte
+    # (cobrado_especie), que sí resta del por_cobrar pero no entra a cobrado.
+    # I1: ni la caja ni la especie de una unidad `aportada` entran a esos dos.
+    def _aplicado(p) -> bool:
+        return bool(p.get("unidad_venta_id")) and p.get("cancelado") in (
+            "False", "false", "", None,
+        )
+
+    def _es_especie(p) -> bool:
+        return (p.get("forma_pago") or "") in ("especie", "permuta")
+
+    # I1 (050): v_valor_proyecto.cobrado y la especie EXCLUYEN a las unidades
+    # aportadas (lo que paga una aportada con plan no reduce el por cobrar de las
+    # ventas). El total de caja con aportadas incluidas sigue disponible aparte
+    # (`caja_total`, `especie_total`), que es lo que suma una conciliación por pagos.
+    aportada_ids = {u["id"] for u in unidades_venta if u["estatus"] == "aportada"}
+
+    def _de_aportada(p) -> bool:
+        return p.get("unidad_venta_id") in aportada_ids
+
+    caja_total = sum(dec(p["monto"]) for p in pagos if _aplicado(p) and not _es_especie(p))
+    especie_total = sum(dec(p["monto"]) for p in pagos if _aplicado(p) and _es_especie(p))
     cobrado = sum(
         dec(p["monto"]) for p in pagos
-        if p.get("unidad_venta_id") and p.get("cancelado") in ("False", "false", "", None)
+        if _aplicado(p) and not _es_especie(p) and not _de_aportada(p)
     )
+    cobrado_especie = sum(
+        dec(p["monto"]) for p in pagos
+        if _aplicado(p) and _es_especie(p) and not _de_aportada(p)
+    )
+    unidades_calculadas = por_unidad()
+    por_cobrar_aportadas = sum(
+        (u["por_cobrar"] or Decimal(0) for u in unidades_calculadas.values()
+         if u["estatus"] == "aportada"),
+        Decimal(0),
+    )
+    # Igual que v_valor_proyecto.por_cobrar (050): vendido − caja − especie (sin
+    # aportadas) + lo que deben las aportadas con plan (D5: 0 sin plan).
+    por_cobrar = vendido - cobrado - cobrado_especie + por_cobrar_aportadas
     utilidad = valor_total - egresos
 
     return {
+        # 066 fase 3: sumas por unidad (ver `por_unidad`).
+        "pagado_unidades": sum(
+            (u["pagado"] for u in unidades_calculadas.values()), Decimal(0)
+        ),
+        "por_cobrar_unidades": sum(
+            (u["por_cobrar"] or Decimal(0) for u in unidades_calculadas.values()),
+            Decimal(0),
+        ),
         "egresos_totales": egresos,
         "valor_total_proyecto": valor_total,
         "vendido": vendido,
         "por_vender": por_vender,
         "cobrado": cobrado,
+        "cobrado_especie": cobrado_especie,
+        "caja_total": caja_total,
+        "especie_total": especie_total,
+        "por_cobrar": por_cobrar,
+        "aportadas": Decimal(aportadas),
         "utilidad_neta": utilidad,
         "margen_pct": (utilidad / valor_total * 100) if valor_total else Decimal(0),
         "unidades_venta": Decimal(len(unidades_venta)),
         "unidades_fisicas": Decimal(len(unidades)),
         "unidades_vendidas": Decimal(
-            sum(1 for u in unidades_venta if u["estatus"] != "disponible")
+            sum(1 for u in unidades_venta if u["estatus"] not in ("disponible", "aportada"))
         ),
         "capital_aportado": sum(
             dec(m["monto"]) for m in capital if m["tipo"] == "aportacion"
@@ -332,7 +444,8 @@ def dentro_de_tolerancia(control: dict, esperado: Decimal, obtenido: Decimal) ->
 
 
 def main(argv: list[str] | None = None) -> int:
-    global _FUENTE, _CONTROLES_PATH
+    global _FUENTE, _CONTROLES_PATH, _POR_UNIDAD
+    _POR_UNIDAD = None
 
     parser = argparse.ArgumentParser(
         description="Compuerta de validación de la carga contra el P&L del cliente.",
@@ -411,7 +524,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"\n  Egresos por partida\n  " + "-" * 88)
     reales = egresos_por_partida()
     desalineadas = 0
-    for nombre, esperado_f in cfg["egresos_por_partida"].items():
+    for nombre, esperado_f in cfg.get("egresos_por_partida", {}).items():
         esperado = Decimal(str(esperado_f))
         obtenido = reales.get(nombre, Decimal(0))
         delta = obtenido - esperado
@@ -423,10 +536,58 @@ def main(argv: list[str] | None = None) -> int:
             f"  {nombre:32s} {fmt(esperado):>18s} {fmt(obtenido):>18s} "
             f"{fmt(delta):>14s}   {(VERDE + 'ok') if ok else (ROJO + 'FALLA')}{RESET}"
         )
-    sobrantes = set(reales) - set(cfg["egresos_por_partida"])
+    sobrantes = set(reales) - set(cfg.get("egresos_por_partida", {}))
     for s in sorted(sobrantes):
         print(f"  {AMARILLO}{s:32s} partida no esperada por {fmt(reales[s])}{RESET}")
         avisos += 1
+
+    # -- pagado y por cobrar, unidad por unidad (066 fase 3) ------------------
+    #
+    # La conciliación del comité dice, de cada unidad, cuánto se pagó al corte y
+    # cuánto falta. Un total que cuadra puede esconder dos unidades que se
+    # compensan: aquí se compara cada una, EXACTA (diferencia aceptada 0.00).
+    esperadas = cfg.get("por_unidad")
+    if "por_unidad" in cfg and not esperadas:
+        # Un control que declara la clave pero la trae vacía no compara nada y
+        # daría verde en silencio: eso es una falla, no un "no aplica".
+        print(f"\n  {ROJO}por_unidad está declarado pero vacío: no se comparó ninguna unidad   FALLA{RESET}")
+        fallas_criticas += 1
+    if esperadas:
+        print("\n  Pagado y por cobrar por unidad\n  " + "-" * 88)
+        reales_u = por_unidad()
+        malas = 0
+        for e in esperadas:
+            r = reales_u.get(e["unidad"])
+            if r is None:
+                print(f"  {ROJO}{e['unidad']:8s} no existe en la base{RESET}")
+                malas += 1
+                continue
+            d_pagado = r["pagado"] - Decimal(str(e["pagado"]))
+            esperado_pc = Decimal(str(e["por_cobrar"]))
+            d_pc = (r["por_cobrar"] if r["por_cobrar"] is not None else Decimal("NaN")) - esperado_pc
+            d_caja = (r["pagado_caja"] - Decimal(str(e["pagado_caja"]))) if "pagado_caja" in e else Decimal(0)
+            d_esp = (r["pagado_especie"] - Decimal(str(e["pagado_especie"]))) if "pagado_especie" in e else Decimal(0)
+            estatus_mal = e.get("estatus") is not None and e["estatus"] != r["estatus"]
+            ok = d_pagado == 0 and d_pc == 0 and d_caja == 0 and d_esp == 0 and not estatus_mal
+            if not ok:
+                malas += 1
+                print(
+                    f"  {e['unidad']:8s} {e['estatus']:11s} pagado {fmt(Decimal(str(e['pagado']))):>16s} "
+                    f"vs {fmt(r['pagado']):>16s}  por_cobrar {fmt(esperado_pc):>16s} "
+                    f"vs {fmt(r['por_cobrar']) if r['por_cobrar'] is not None else 'sin precio':>16s}   {ROJO}FALLA{RESET}"
+                )
+                if estatus_mal:
+                    print(f"           estatus esperado {e['estatus']}, en la base {r['estatus']}")
+                if d_caja != 0 or d_esp != 0:
+                    print(f"           caja delta {fmt(d_caja)}, especie/permuta delta {fmt(d_esp)}")
+        sobrantes_u = set(reales_u) - {e["unidad"] for e in esperadas}
+        for s_u in sorted(sobrantes_u):
+            print(f"  {AMARILLO}{s_u:8s} unidad no esperada por la conciliación{RESET}")
+            avisos += 1
+        if malas:
+            fallas_criticas += malas
+        else:
+            print(f"  {len(esperadas)} unidades: pagado y por cobrar idénticos a la conciliación (delta 0.00)   {VERDE}ok{RESET}")
 
     # -- cobranza sin unidad asignada ----------------------------------------
     #

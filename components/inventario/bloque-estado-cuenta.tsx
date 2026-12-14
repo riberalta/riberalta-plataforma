@@ -27,6 +27,7 @@ const ETIQUETA_CONCEPTO: Readonly<Record<string, string>> = {
   finiquito: "Finiquito",
   escrituracion: "Escrituración",
   otro: "Otro",
+  saldo_inicial: "Saldo inicial (ya pagado al corte)",
 };
 
 function etiquetaConcepto(concepto: string): string {

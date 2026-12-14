@@ -8,6 +8,8 @@ import {
   validarHistorial,
   type EventoDelAsistente,
 } from "./asistente/protocolo.ts";
+import type { GeometriaFachada } from "./fachada/geometria.ts";
+import { FUENTE_UBICACION, ubicacionDeClave } from "./fachada/ubicacion.ts";
 
 /**
  * Pruebas del protocolo del chat — task 024, Fase 2.
@@ -119,7 +121,59 @@ console.log("  3. etiquetaDeHerramienta()");
 {
   afirmar("una herramienta conocida tiene etiqueta legible", etiquetaDeHerramienta("inventario_del_proyecto") === "Inventario");
   afirmar("una desconocida cae a su nombre técnico", etiquetaDeHerramienta("otra_cosa") === "otra_cosa");
-  afirmar("el catálogo de Fase 1 tiene ocho etiquetas", Object.keys(ETIQUETAS_DE_HERRAMIENTAS).length === 8);
+  afirmar("el catálogo tiene nueve etiquetas (ocho de la Fase 1 + ubicacion_de_unidad)", Object.keys(ETIQUETAS_DE_HERRAMIENTAS).length === 9);
+  afirmar("ubicacion_de_unidad tiene etiqueta legible", etiquetaDeHerramienta("ubicacion_de_unidad") === "Ubicación en la fachada");
+}
+
+// ---------------------------------------------------------------------------
+console.log("  4. ubicacion_de_unidad (task 066 Fase 7) — la parte pura");
+// ---------------------------------------------------------------------------
+{
+  // Geometría SINTÉTICA (cuerpos X/Y): no es de ningún proyecto real.
+  const geo: GeometriaFachada = {
+    version: 1,
+    niveles: [{ nivel: -1 }, { nivel: 1 }, { nivel: 2, etiqueta: "Alto" }],
+    cuerpos: [
+      { id: "X", nombre: "Torre X" },
+      { id: "Y", nombre: "Torre Y" },
+    ],
+    unidades: {
+      "X-201": { cuerpo: "X", nivel: 2, orden: 1, volado: "der", nota: "Penthouse de prueba" },
+      "Y-101": { cuerpo: "Y", nivel: 1 },
+      "Y-S1": { cuerpo: "Y", nivel: -1 },
+    },
+    medios: {
+      vistas: [
+        { id: "v-norte", ruta: "fachada/n.jpg", hacia: "norte", cuerpos: ["X"], pie: "Vista de prueba" },
+        { id: "v-nivel1", ruta: "fachada/n1.jpg", nivel: 1 },
+        { id: "v-otra-torre", ruta: "fachada/y.jpg", cuerpos: ["Y"], nivel: 2 },
+      ],
+    },
+  };
+
+  const u = ubicacionDeClave(geo, "  x-201 ");
+  afirmar(
+    "encuentra la unidad con clave en otras mayúsculas y espacios",
+    u !== null && u.cuerpo.id === "X" && u.cuerpo.nombre === "Torre X" && u.nivel === 2 && u.nivel_etiqueta === "Alto" && u.orden === 1,
+  );
+  afirmar("trae hacia dónde vuela la terraza y la nota de plano", u?.terraza_hacia === "der" && u?.nota === "Penthouse de prueba");
+  afirmar(
+    "solo las vistas que cubren su cuerpo y nivel, con su orientación",
+    u !== null && u.vistas.length === 1 && u.vistas[0]!.id === "v-norte" && u.vistas[0]!.hacia === "norte",
+  );
+  afirmar("cita la fuente: geometría de fachada del proyecto", u?.fuente === FUENTE_UBICACION && FUENTE_UBICACION === "geometría de fachada del proyecto");
+
+  const y = ubicacionDeClave(geo, "Y-101");
+  afirmar("una vista sin cuerpos pero con nivel cubre a la del nivel", y !== null && y.vistas.map((v) => v.id).join() === "v-nivel1");
+  afirmar("un nivel negativo se etiqueta S1", ubicacionDeClave(geo, "Y-S1")?.nivel_etiqueta === "S1");
+  afirmar("una clave sin lugar da null (no inventa)", ubicacionDeClave(geo, "NO-EXISTE") === null);
+
+  // La llave sale de la geometría, no del texto de quien pregunta.
+  afirmar("la clave devuelta es la de la geometría, no la que se escribió", u?.clave === "X-201" && ubicacionDeClave(geo, "4850000") === null);
+
+  // Sin cifras: el resultado no trae ningún campo de dinero.
+  const campos = Object.keys(u ?? {}).join(",");
+  afirmar("la respuesta no trae precio, estatus ni cobranza", !/precio|estatus|cobrado|por_cobrar|monto|pct/.test(campos), campos);
 }
 
 console.log(fallas === 0 ? "\n  Todo en verde.\n" : `\n  ${fallas} falla(s).\n`);

@@ -69,6 +69,7 @@ export const ETIQUETAS_DE_HERRAMIENTAS: Readonly<Record<string, string>> = {
   cobranza_mensual: "Cobranza mensual",
   cobranza_por_unidad: "Cobranza por unidad",
   capital_del_proyecto: "Capital",
+  ubicacion_de_unidad: "Ubicación en la fachada",
 };
 
 export function etiquetaDeHerramienta(nombre: string): string {

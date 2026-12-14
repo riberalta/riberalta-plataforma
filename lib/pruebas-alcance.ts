@@ -77,6 +77,7 @@ const {
   contratosObraInCanonico,
   documentoTextoInIngesta,
   documentosInIngesta,
+  fachadasInCanonico,
   gastosInCanonico,
   proyectosInCanonico,
   unidadesVentaInCanonico,
@@ -90,6 +91,7 @@ const {
   vEstadoCuentaUnidadInLectura,
   vResumenProyectoInLectura,
   vFlujoMensualAcumuladoInLectura,
+  vFachadaUnidadesInLectura,
 } = await import("./db/schema.ts");
 const { inventarioDeProyectos } = await import("./queries/lectura.ts");
 const { proyectosVisibles, usuariosDeLaOrganizacion } = await import(
@@ -101,6 +103,8 @@ const { archivoDelExpediente, expedienteDeUnidad } = await import(
 const { documentoDeProyecto, documentosDeProyecto } = await import(
   "./queries/documentos.ts"
 );
+const { claveEnFachadaDeUnidad, fachadaConUnidades, fachadaConUnidadesYEstado, fachadaDelProyecto, fachadaParaMiniatura, proyectosConFachada, unidadesDeFachada } = await import("./queries/fachada.ts");
+const { catalogoDeHerramientas } = await import("./asistente/herramientas.ts");
 const { organizacionPermiteEditar } = await import("./permisos.ts");
 const { contextoDeInterpretacion, documentoLibre, textoDeDocumento } = await import(
   "./queries/documentos-libres.ts"
@@ -207,8 +211,11 @@ async function montarLaOtraOrganizacion(): Promise<void> {
 
   await db.execute(sql`
     insert into canonico.unidades_venta (organizacion_id, proyecto_id, etiqueta, precio_lista)
-    values (${ORG_AJENA}, ${PROYECTO_DE_LA_OTRA}, 'OTRA-1', 500000)
-    on conflict do nothing
+    select ${ORG_AJENA}::uuid, ${PROYECTO_DE_LA_OTRA}::uuid, 'OTRA-1', 500000
+     where not exists (
+       select 1 from canonico.unidades_venta
+        where proyecto_id = ${PROYECTO_DE_LA_OTRA}::uuid and etiqueta = 'OTRA-1'
+     )
   `);
 
   await db.execute(sql`
@@ -257,6 +264,7 @@ async function main(): Promise<void> {
   const proyectos = await db
     .select({
       id: proyectosInCanonico.id,
+      slug: proyectosInCanonico.slug,
       nombre: proyectosInCanonico.nombre,
       organizacionId: proyectosInCanonico.organizacionId,
     })
@@ -273,9 +281,8 @@ async function main(): Promise<void> {
     proyectos.some((p) => p.id === PROYECTO_DE_LA_OTRA),
   );
 
-  const historico = proyectos.find(
-    (p) => p.id !== PROYECTO_AJENO && p.id !== PROYECTO_DE_LA_OTRA,
-  );
+  // Por slug, no por exclusión: un proyecto extra en la base no cambia cuál es.
+  const historico = proyectos.find((p) => p.slug === "san_jeronimo");
   if (!historico) throw new Error("No se encontró el proyecto histórico.");
 
   // -------------------------------------------------------------------------
@@ -2228,6 +2235,301 @@ async function main(): Promise<void> {
       c.contratos.length,
     ]),
   );
+
+  // ---------------------------------------------------------------------------
+  // 22. Fachada comercial (task 066 Fase 4, migración 051)
+  //
+  // Tabla nueva (`canonico.fachadas`, la geometría) y vista nueva
+  // (`lectura.v_fachada_unidades`, con cliente y cobranza por unidad). Se
+  // siembra una fachada en el proyecto histórico y otra en el del otro
+  // inquilino, cada una con una clave de fachada propia.
+  // ---------------------------------------------------------------------------
+  console.log("\n  22. Fachada comercial (task 066)");
+
+  const geometriaDe = (cuerpo: string, clave: string) =>
+    JSON.stringify({
+      version: 1,
+      niveles: [{ nivel: 0 }, { nivel: 1 }],
+      cuerpos: [{ id: cuerpo, nombre: `Cuerpo ${cuerpo}` }],
+      unidades: { [clave]: { cuerpo, nivel: 1 } },
+    });
+  const FACHADAS_SEMBRADAS = [
+    "0066aaaa-0000-4000-8000-000000000001",
+    "0066aaaa-0000-4000-8000-000000000002",
+    "0066aaaa-0000-4000-8000-000000000003",
+  ];
+  const unidadOtra = await db.execute(sql`
+    select id from canonico.unidades_venta where proyecto_id = ${PROYECTO_DE_LA_OTRA}::uuid and etiqueta = 'OTRA-1'
+  `);
+  const unidadOtraId = (unidadOtra as unknown as { id: string }[])[0]!.id;
+  // Limpieza en `finally`: solo los ids sembrados aquí, aunque una aserción lance.
+  try {
+    await db.execute(sql`
+      insert into canonico.fachadas (id, organizacion_id, proyecto_id, geometria, version, fuente_ref)
+      select '0066aaaa-0000-4000-8000-000000000001'::uuid, p.organizacion_id, p.id, ${geometriaDe("X", "CLAVE-PROPIA")}::jsonb, 1, '{"archivo":"sintetico-propio.json"}'::jsonb
+        from canonico.proyectos p where p.id = ${historico.id}::uuid
+      on conflict do nothing
+    `);
+    await db.execute(sql`
+      insert into canonico.fachadas (id, organizacion_id, proyecto_id, geometria, version, fuente_ref)
+      select '0066aaaa-0000-4000-8000-000000000002'::uuid, p.organizacion_id, p.id, ${geometriaDe("Y", "CLAVE-AJENA")}::jsonb, 1, '{"archivo":"sintetico-ajeno.json"}'::jsonb
+        from canonico.proyectos p where p.id = ${PROYECTO_DE_LA_OTRA}::uuid
+      on conflict do nothing
+    `);
+    // Y una en el OTRO proyecto de la misma organización, que la contadora no alcanza:
+    // sin ella, "no ve la del otro proyecto" pasaría porque no hay nada que ver.
+    await db.execute(sql`
+      insert into canonico.fachadas (id, organizacion_id, proyecto_id, geometria, version, fuente_ref)
+      select '0066aaaa-0000-4000-8000-000000000003'::uuid, p.organizacion_id, p.id, ${geometriaDe("Z", "CLAVE-VECINA")}::jsonb, 1, '{"archivo":"sintetico-vecino.json"}'::jsonb
+        from canonico.proyectos p where p.id = ${PROYECTO_AJENO}::uuid
+      on conflict do nothing
+    `);
+    await db.execute(sql`
+      update canonico.unidades_venta set fachada_clave = 'CLAVE-AJENA'
+       where id = ${unidadOtraId}::uuid
+    `);
+
+    const fachadaPropia = await fachadaDelProyecto(deSupervisor, historico.id);
+    afirmar(
+      "el supervisor lee la fachada de su proyecto, validada",
+      fachadaPropia !== null && "CLAVE-PROPIA" in fachadaPropia.geometria.unidades,
+    );
+    igual(
+      "🚨 fachada: pedir por id el proyecto ajeno devuelve null",
+      null,
+      await fachadaDelProyecto(deSupervisor, PROYECTO_DE_LA_OTRA),
+    );
+    igual(
+      "🚨 fachada: el otro inquilino lee la SUYA y no la nuestra",
+      [true, null],
+      [
+        (await fachadaDelProyecto(deAjeno, PROYECTO_DE_LA_OTRA)) !== null,
+        await fachadaDelProyecto(deAjeno, historico.id),
+      ],
+    );
+    igual(
+      "🚨 fachada: la contadora (solo el proyecto histórico) no ve la del otro proyecto de su organización, que sí existe",
+      [true, null],
+      [
+        (await fachadaDelProyecto(deContadora, historico.id)) !== null,
+        await fachadaDelProyecto(deContadora, PROYECTO_AJENO),
+      ],
+    );
+    afirmar(
+      "(control) el supervisor sí lee la fachada del otro proyecto de su organización",
+      (await fachadaDelProyecto(deSupervisor, PROYECTO_AJENO)) !== null,
+    );
+    igual(
+      "🚨 fachada: un alcance vacío no lee nada",
+      null,
+      await fachadaDelProyecto(deSinProyectosConAccesoCruzado!, historico.id),
+    );
+    igual(
+      "🚨 fachadas por la puerta, sin filtro propio: el supervisor no ve ni una fila de la otra organización",
+      0,
+      (await seleccionarEn(deSupervisor, fachadasInCanonico)).filter((f) => f.proyectoId === PROYECTO_DE_LA_OTRA).length,
+    );
+    igual(
+      "🚨 fachadas por la puerta: el otro inquilino solo ve la suya",
+      [PROYECTO_DE_LA_OTRA],
+      (await seleccionarEn(deAjeno, fachadasInCanonico)).map((f) => f.proyectoId),
+    );
+
+    const unidadesPropias = await unidadesDeFachada(deSupervisor, historico.id);
+    igual(
+      "v_fachada_unidades: el supervisor ve todas las unidades de venta de su proyecto",
+      (
+        await seleccionarEn(
+          deSupervisor,
+          unidadesVentaInCanonico,
+          eq(unidadesVentaInCanonico.proyectoId, historico.id),
+        )
+      ).length,
+      unidadesPropias.length,
+    );
+    afirmar(
+      "v_fachada_unidades: trae al menos una unidad y todas del proyecto pedido",
+      unidadesPropias.length > 0 && unidadesPropias.every((f) => f.proyectoId === historico.id),
+    );
+    igual(
+      "🚨 v_fachada_unidades: pedir por id el proyecto ajeno no devuelve filas",
+      0,
+      (await unidadesDeFachada(deSupervisor, PROYECTO_DE_LA_OTRA)).length,
+    );
+    igual(
+      "🚨 v_fachada_unidades: ni la contadora ve las del otro proyecto de su organización",
+      0,
+      (await unidadesDeFachada(deContadora, PROYECTO_AJENO)).length,
+    );
+    igual(
+      "🚨 v_fachada_unidades: el otro inquilino lee las suyas (con su fachada_clave) y no las nuestras",
+      [["CLAVE-AJENA"], 0],
+      [
+        (await unidadesDeFachada(deAjeno, PROYECTO_DE_LA_OTRA)).map((f) => f.clave),
+        (await unidadesDeFachada(deAjeno, historico.id)).length,
+      ],
+    );
+    igual(
+      "🚨 v_fachada_unidades: un alcance vacío no lee nada",
+      0,
+      (await unidadesDeFachada(deSinProyectosConAccesoCruzado!, historico.id)).length,
+    );
+    igual(
+      "🚨 v_fachada_unidades por la puerta, sin filtro propio: el supervisor no ve ni una fila de la otra organización",
+      0,
+      (await seleccionarDe(deSupervisor, vFachadaUnidadesInLectura)).filter((f) => f.proyectoId === PROYECTO_DE_LA_OTRA).length,
+    );
+    igual(
+      "🚨 v_fachada_unidades por la puerta: el otro inquilino no ve ni una fila del proyecto histórico",
+      0,
+      (await seleccionarDe(deAjeno, vFachadaUnidadesInLectura)).filter((f) => f.proyectoId === historico.id).length,
+    );
+    igual(
+      "🚨 v_fachada_unidades por la puerta: la contadora solo ve su proyecto",
+      [historico.id],
+      [...new Set((await seleccionarDe(deContadora, vFachadaUnidadesInLectura)).map((f) => f.proyectoId))],
+    );
+    const cruzada = await fachadaConUnidades(deAjeno, PROYECTO_DE_LA_OTRA);
+    igual(
+      "fachadaConUnidades: la clave explícita casa con el lugar y el cruce queda vacío",
+      [["CLAVE-AJENA"], [], []],
+      [
+        cruzada?.unidades.filter((u) => u.lugar !== null).map((u) => u.clave) ?? null,
+        cruzada?.cruce.sin_lugar ?? null,
+        cruzada?.cruce.sin_unidad ?? null,
+      ],
+    );
+    igual(
+      "🚨 fachadaConUnidades: el proyecto ajeno no se entrega",
+      null,
+      await fachadaConUnidades(deSupervisor, PROYECTO_DE_LA_OTRA),
+    );
+    igual(
+      "🚨 fachadaConUnidadesYEstado: el proyecto ajeno se ve como sin fachada (no revela que existe)",
+      { estado: "sin_fachada" },
+      await fachadaConUnidadesYEstado(deSupervisor, PROYECTO_DE_LA_OTRA),
+    );
+    // La pestaña "Fachada" del menú (task 066 Fase 5): qué proyectos del alcance tienen geometría.
+    igual(
+      "🚨 proyectosConFachada: la contadora solo ve su proyecto (no el vecino de su organización ni el ajeno)",
+      [historico.id],
+      [...(await proyectosConFachada(deContadora))],
+    );
+    igual(
+      "🚨 proyectosConFachada: el otro inquilino solo ve el suyo",
+      [PROYECTO_DE_LA_OTRA],
+      [...(await proyectosConFachada(deAjeno))],
+    );
+    igual(
+      "🚨 proyectosConFachada: un alcance vacío no ve ninguno, y la consulta no lanza (el supervisor, en cambio, ve al menos uno)",
+      [0, true],
+      [
+        (await proyectosConFachada(deSinProyectosConAccesoCruzado!)).size,
+        (await proyectosConFachada(deSupervisor)).size >= 1,
+      ],
+    );
+
+    // Integración (task 066 Fase 7): enlace de la ficha, miniatura y herramienta del asistente.
+    const [unidadSinLugar] = await unidadesDeFachada(deSupervisor, historico.id);
+    // Que la unidad exista: sin ella la aserción de abajo pasaría por vacío.
+    afirmar("hay una unidad del proyecto histórico para probar 'sin lugar en la fachada'", !!unidadSinLugar?.unidadVentaId);
+    // Una unidad del OTRO proyecto de la misma organización (fuera del alcance de la contadora), con clave en su fachada.
+    // Primero se limpia un sobrante de una corrida que murió antes del finally, y se elige
+    // siempre la misma fila (order by id): así una corrida repetida no choca con el trigger de la 051.
+    await db.execute(sql`update canonico.unidades_venta set fachada_clave = null where proyecto_id = ${PROYECTO_AJENO}::uuid and fachada_clave = 'CLAVE-VECINA'`);
+    const unidadVecina = await db.execute(sql`
+      select id from canonico.unidades_venta where proyecto_id = ${PROYECTO_AJENO}::uuid order by id limit 1
+    `);
+    const unidadVecinaId = (unidadVecina as unknown as { id: string }[])[0]?.id;
+    afirmar("hay una unidad en el proyecto vecino (misma organización) para probar el alcance por proyecto", !!unidadVecinaId);
+    await db.execute(sql`update canonico.unidades_venta set fachada_clave = 'CLAVE-VECINA' where id = ${unidadVecinaId!}::uuid`);
+    igual(
+      "claveEnFachadaDeUnidad: la unidad con lugar en la geometría da su clave",
+      "CLAVE-AJENA",
+      await claveEnFachadaDeUnidad(deAjeno, PROYECTO_DE_LA_OTRA, unidadOtraId),
+    );
+    igual(
+      "🚨 claveEnFachadaDeUnidad: la unidad del otro inquilino no se ve desde nuestro alcance (ni con su proyecto ni con el nuestro)",
+      [null, null],
+      [
+        await claveEnFachadaDeUnidad(deSupervisor, PROYECTO_DE_LA_OTRA, unidadOtraId),
+        await claveEnFachadaDeUnidad(deSupervisor, historico.id, unidadOtraId),
+      ],
+    );
+    igual(
+      "claveEnFachadaDeUnidad: una unidad del proyecto con fachada pero sin lugar en ella da null (no hay enlace)",
+      null,
+      await claveEnFachadaDeUnidad(deSupervisor, historico.id, unidadSinLugar!.unidadVentaId!),
+    );
+    igual(
+      "fachadaParaMiniatura: el otro inquilino lee la suya; 🚨 la nuestra desde fuera, y la del proyecto ajeno desde nuestro alcance, no",
+      [true, false, false],
+      [
+        (await fachadaParaMiniatura(deAjeno, PROYECTO_DE_LA_OTRA)) !== null,
+        (await fachadaParaMiniatura(deAjeno, historico.id)) !== null,
+        (await fachadaParaMiniatura(deSupervisor, PROYECTO_DE_LA_OTRA)) !== null,
+      ],
+    );
+
+    igual(
+      "🚨 proyecto de MI organización fuera de MI alcance (contadora, PROYECTO_AJENO): ni el enlace, ni la miniatura, ni la herramienta lo entregan; el supervisor sí",
+      [null, false, false, "CLAVE-VECINA", true],
+      [
+        await claveEnFachadaDeUnidad(deContadora, PROYECTO_AJENO, unidadVecinaId!),
+        (await fachadaParaMiniatura(deContadora, PROYECTO_AJENO)) !== null,
+        ((await catalogoDeHerramientas(deContadora, PROYECTO_AJENO).find((h) => h.definicion.name === "ubicacion_de_unidad")!.ejecutar({ clave: "CLAVE-VECINA" })) as { encontrada: boolean }).encontrada,
+        await claveEnFachadaDeUnidad(deSupervisor, PROYECTO_AJENO, unidadVecinaId!),
+        (await fachadaParaMiniatura(deSupervisor, PROYECTO_AJENO)) !== null,
+      ],
+    );
+    igual(
+      "🚨 mi proyecto con la clave / el id de una unidad de otro proyecto: no encontrada y sin enlace",
+      [null, false],
+      [
+        await claveEnFachadaDeUnidad(deSupervisor, historico.id, unidadVecinaId!),
+        ((await catalogoDeHerramientas(deSupervisor, historico.id).find((h) => h.definicion.name === "ubicacion_de_unidad")!.ejecutar({ clave: "CLAVE-VECINA" })) as { encontrada: boolean }).encontrada,
+      ],
+    );
+    afirmar(
+      "ubicacion_de_unidad: 'no encontrada' no devuelve nada de lo que mandó el modelo",
+      !JSON.stringify(await catalogoDeHerramientas(deSupervisor, historico.id).find((h) => h.definicion.name === "ubicacion_de_unidad")!.ejecutar({ clave: "4850000" })).includes("4850000"),
+    );
+
+    const herramientaDe = (alcance: typeof deSupervisor, proyectoId: string) =>
+      catalogoDeHerramientas(alcance, proyectoId).find((h) => h.definicion.name === "ubicacion_de_unidad")!;
+    const propia = (await herramientaDe(deSupervisor, historico.id).ejecutar({ clave: " clave-propia " })) as Record<string, unknown>;
+    afirmar(
+      "ubicacion_de_unidad: la unidad de mi proyecto se ubica (cuerpo, nivel, fuente) y no trae cifras de dinero",
+      propia.encontrada === true &&
+        (propia.cuerpo as { id: string }).id === "X" &&
+        propia.nivel === 1 &&
+        propia.fuente === "geometría de fachada del proyecto" &&
+        !/precio|estatus|cobrado|por_cobrar/.test(Object.keys(propia).join()),
+    );
+    igual(
+      "🚨 ubicacion_de_unidad: un proyecto fuera de alcance da 'no encontrada' (igual que una clave que no existe)",
+      [false, false, false],
+      [
+        ((await herramientaDe(deSupervisor, PROYECTO_DE_LA_OTRA).ejecutar({ clave: "CLAVE-AJENA" })) as { encontrada: boolean }).encontrada,
+        ((await herramientaDe(deAjeno, historico.id).ejecutar({ clave: "CLAVE-PROPIA" })) as { encontrada: boolean }).encontrada,
+        ((await herramientaDe(deSupervisor, historico.id).ejecutar({ clave: "NO-EXISTE" })) as { encontrada: boolean }).encontrada,
+      ],
+    );
+    igual(
+      "🚨 ubicacion_de_unidad: sin clave (o con una que no es texto) no toca la base y avisa",
+      [false, false, false],
+      [
+        ((await herramientaDe(deSupervisor, historico.id).ejecutar({})) as { encontrada: boolean }).encontrada,
+        ((await herramientaDe(deSupervisor, historico.id).ejecutar({ clave: 5 })) as { encontrada: boolean }).encontrada,
+        ((await herramientaDe(deSupervisor, historico.id).ejecutar(undefined)) as { encontrada: boolean }).encontrada,
+      ],
+    );
+  } finally {
+    await db.execute(sql`delete from canonico.fachadas where id in (${sql.join(FACHADAS_SEMBRADAS.map((x) => sql`${x}::uuid`), sql`, `)})`);
+    await db.execute(sql`update canonico.unidades_venta set fachada_clave = null where id = ${unidadOtraId}::uuid`);
+    await db.execute(sql`update canonico.unidades_venta set fachada_clave = null where proyecto_id = ${PROYECTO_AJENO}::uuid and fachada_clave = 'CLAVE-VECINA'`);
+  }
+
 
   console.log(
     fallas === 0

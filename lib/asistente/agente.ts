@@ -12,7 +12,7 @@ import { hoyIso } from "../formato.ts";
 import { instruccionesVigentes } from "../queries/asistente-instrucciones.ts";
 import { catalogoDeHerramientas } from "./herramientas.ts";
 import type { EventoDelAsistente } from "./protocolo.ts";
-import { cifrasSinRespaldo, respaldoDeResultados, respaldoDeTextos } from "./verificar-cifras.ts";
+import { cifrasSinRespaldo, respaldoDeLlamadas, respaldoDeTextos, type ResultadoDeHerramienta } from "./verificar-cifras.ts";
 
 /**
  * El loop de tool-calling del asistente — task 024, Fase 1 (loop) y Fase 2
@@ -62,7 +62,7 @@ import { cifrasSinRespaldo, respaldoDeResultados, respaldoDeTextos } from "./ver
 
 /**
  * Vía OpenRouter, no Anthropic directo — ver la nota de arriba. Q&A sobre
- * datos ya estructurados con 8 herramientas de solo lectura, no razonamiento
+ * datos ya estructurados con 9 herramientas de solo lectura, no razonamiento
  * largo (task 024 §2.1/§4).
  *
  * 12-oct-2026 (task 048), decisión de Alex: DeepSeek V4 Flash, versión fija
@@ -164,6 +164,16 @@ function comoHerramientasDeOpenAI(
   }));
 }
 
+/** Los `arguments` de una llamada (JSON en texto) → objeto; vacío o roto = `{}` (la herramienta decide si le falta algo). */
+function argumentosDeLlamada(texto: string): unknown {
+  if (texto.trim() === "") return {};
+  try {
+    return JSON.parse(texto);
+  } catch {
+    return {};
+  }
+}
+
 /**
  * Una llamada a herramienta reconstruida a partir de los fragmentos del
  * stream. OpenAI/OpenRouter mandan `id`/`name` en el primer fragmento de
@@ -217,7 +227,7 @@ export async function responderAlAsistenteEnFlujo(
 
   const herramientasUsadas = new Set<string>();
   // Task 048: todo lo que devolvieron las herramientas, para el candado de cifras.
-  const resultados: string[] = [];
+  const resultados: ResultadoDeHerramienta[] = [];
   let corregida = false;
 
   for (let vuelta = 0; vuelta < MAXIMO_DE_VUELTAS; vuelta++) {
@@ -279,7 +289,7 @@ export async function responderAlAsistenteEnFlujo(
       // Respaldo: lo que devolvieron las herramientas, más las cifras del
       // historial (lo que escribió el usuario y respuestas ya verificadas).
       const respaldo = new Set([
-        ...respaldoDeResultados(resultados),
+        ...respaldoDeLlamadas(resultados),
         ...respaldoDeTextos(historial.map((m) => m.texto)),
       ]);
       const sinRespaldo = cifrasSinRespaldo(contenido, respaldo);
@@ -336,15 +346,15 @@ export async function responderAlAsistenteEnFlujo(
         resultado = `Herramienta desconocida: "${llamada.function.name}".`;
       } else {
         try {
-          resultado = JSON.stringify(await herramienta.ejecutar());
+          resultado = JSON.stringify(await herramienta.ejecutar(argumentosDeLlamada(llamada.function.arguments)));
         } catch (error) {
-          resultado = `Error al ejecutar la herramienta: ${
-            error instanceof Error ? error.message : "desconocido"
-          }`;
+          // El detalle (puede traer SQL o nombres de tablas) va al log del servidor, no al modelo.
+          console.error(`[asistente] Falló la herramienta ${llamada.function.name}:`, error);
+          resultado = "Error al ejecutar la herramienta: no se pudo consultar. Dilo así, sin inventar el dato.";
         }
       }
 
-      resultados.push(resultado);
+      resultados.push({ resultado, sinRespaldoDeCifras: herramienta?.definicion.sinRespaldoDeCifras });
       messages.push({
         role: "tool",
         tool_call_id: llamada.id,

@@ -28,7 +28,7 @@ import type { PosicionEnMosaico } from "@/lib/queries/mosaico";
  * (regla 2 de CLAUDE.md admite comparar/clasificar, nunca sumar).
  */
 
-type ClaseDeCelda = "vendida" | "apartada" | "disponible";
+type ClaseDeCelda = "vendida" | "apartada" | "disponible" | "aportada";
 
 /**
  * Los seis valores de `EstatusVenta` en las tres cubetas visuales del
@@ -46,6 +46,8 @@ const CLASE_DE_ESTATUS: Record<EstatusVenta, ClaseDeCelda> = {
   escriturada: "vendida",
   finiquitada: "vendida",
   cancelada: "disponible",
+  // 050: la permuta tiene su propia cubeta; nunca se pinta como disponible.
+  aportada: "aportada",
 };
 
 /**
@@ -59,15 +61,17 @@ const ESTILO_DE_CELDA: Record<ClaseDeCelda, string> = {
   vendida: "border-success/30 bg-success/25 text-success",
   apartada: "border-warning/30 bg-warning/25 text-warning",
   disponible: "border-border bg-muted text-muted-foreground",
+  aportada: "border-info/30 bg-info/25 text-info",
 };
 
 const ETIQUETA_LEYENDA: Record<ClaseDeCelda, string> = {
   vendida: "Vendida",
   apartada: "Apartada",
   disponible: "Disponible",
+  aportada: "Aportada (permuta)",
 };
 
-const ORDEN_LEYENDA: ClaseDeCelda[] = ["vendida", "apartada", "disponible"];
+const ORDEN_LEYENDA: ClaseDeCelda[] = ["vendida", "apartada", "disponible", "aportada"];
 
 /**
  * Etiquetas sobre la foto: sólidas, para leerse sobre cualquier fondo (árboles,
@@ -77,6 +81,7 @@ const ESTILO_DE_PIN: Record<ClaseDeCelda, string> = {
   vendida: "border-success bg-success text-white",
   apartada: "border-warning bg-warning text-black",
   disponible: "border-foreground/40 bg-card/95 text-foreground",
+  aportada: "border-info bg-info text-white",
 };
 
 function detalleDe(unidad: UnidadDeVenta): string {
@@ -114,7 +119,10 @@ export function MosaicoUnidades({
     `Mosaico de ${formatoEntero(inventario.unidades_venta)} unidades: ` +
     `${formatoEntero(inventario.vendidas)} vendidas, ` +
     `${formatoEntero(inventario.apartadas)} apartadas, ` +
-    `${formatoEntero(inventario.disponibles)} disponibles`;
+    `${formatoEntero(inventario.disponibles)} disponibles` +
+    (inventario.aportadas > 0
+      ? `, ${formatoEntero(inventario.aportadas)} aportadas (permuta)`
+      : "");
 
   return (
     <section className="rounded-card border bg-card p-4 shadow-[var(--shadow)]">
@@ -123,7 +131,7 @@ export function MosaicoUnidades({
           Plano de disponibilidad · mosaico de unidades
         </p>
         <ul className="flex flex-wrap gap-x-3 gap-y-1 text-nota text-muted-foreground">
-          {ORDEN_LEYENDA.map((clase) => (
+          {ORDEN_LEYENDA.filter((clase) => clase !== "aportada" || inventario.aportadas > 0).map((clase) => (
             <li key={clase} className="flex items-center gap-1.5">
               <span
                 aria-hidden

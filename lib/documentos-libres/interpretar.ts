@@ -414,7 +414,13 @@ function interpretarVenta(
     if (v.fechaFirma && esFechaReal(v.fechaFirma.valor) && v.fechaFirma.valor !== unidad.fechaVenta) {
       cambiosDeFicha.push({ campo: "fecha_venta", actual: unidad.fechaVenta, documento: v.fechaFirma.valor, elegido: elegido("fecha_venta") });
     }
-    if (!["vendida", "escriturada", "finiquitada"].includes(unidad.estatus)) {
+    // Decisión explícita (task 066): un contrato leído para una unidad `aportada`
+    // (permuta) NO la cambia a `vendida`. Una aportada no está a la venta ni es
+    // cobrable; promoverla a vendida le daría un por_cobrar que nunca existirá.
+    // Si el contrato es de verdad una venta, el cambio de estatus lo hace una
+    // persona desde la ficha. No hay un código de duda para esto (agregar uno
+    // obliga a tocar la pantalla de revisión), así que simplemente no se propone.
+    if (!["vendida", "escriturada", "finiquitada", "aportada"].includes(unidad.estatus)) {
       cambiosDeFicha.push({ campo: "estatus", actual: unidad.estatus, documento: "vendida", elegido: elegido("estatus") });
     }
   }

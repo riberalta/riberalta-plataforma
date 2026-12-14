@@ -51,6 +51,7 @@ const ETIQUETAS_ESTATUS: Record<EstatusVenta, string> = {
   escriturada: "escriturada",
   finiquitada: "finiquitada",
   cancelada: "cancelada",
+  aportada: "aportada (permuta)",
 };
 
 /**
@@ -77,6 +78,7 @@ const VARIANTES_ESTATUS: Record<EstatusVenta, VarianteBadge> = {
   apartada: "apartada",
   disponible: "disponible",
   cancelada: "disponible",
+  aportada: "aportada",
 };
 
 export function etiquetaEstatus(estatus: string): string {
@@ -99,6 +101,22 @@ const ETIQUETAS_CANAL: Record<CanalVenta, string> = {
   propia: "Propia",
   broker: "Broker",
 };
+
+/** `pagos_recibidos.forma_pago`. `especie` y `permuta` (050) no son caja. */
+const FORMAS_DE_PAGO: Record<string, string> = {
+  efectivo: "efectivo",
+  transferencia: "transferencia",
+  cheque: "cheque",
+  tarjeta: "tarjeta",
+  otro: "otro medio",
+  especie: "en especie (no es caja)",
+  permuta: "permuta (no es caja)",
+};
+
+export function etiquetaFormaPago(forma: string | null): string | null {
+  if (forma === null) return null;
+  return FORMAS_DE_PAGO[forma] ?? forma;
+}
 
 export function etiquetaCanal(canal: string | null): string | null {
   if (canal == null) return null;

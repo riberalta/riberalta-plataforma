@@ -18,6 +18,7 @@ import {
   valorDelProyecto,
 } from "@/lib/queries/lectura";
 import { ultimaPromocion } from "@/lib/queries/ingesta";
+import { fachadaParaMiniatura } from "@/lib/queries/fachada";
 import { firmarRutas } from "@/lib/firmas-de-imagen";
 import { posicionesDelMosaico } from "@/lib/queries/mosaico";
 import { proformaDelProyecto } from "@/lib/queries/proforma";
@@ -58,6 +59,7 @@ export default async function PaginaProyecto({
     proforma,
     ultimaCorridaPromovida,
     posicionesMosaico,
+    fachada,
   ] = await Promise.all([
     pylDelProyecto(alcance, proyectoId),
     valorDelProyecto(alcance, proyectoId),
@@ -76,6 +78,8 @@ export default async function PaginaProyecto({
     proformaDelProyecto(alcance, proyectoId),
     ultimaPromocion(alcance, proyectoId),
     posicionesDelMosaico(alcance, proyectoId),
+    // Task 066 Fase 7: la miniatura del alzado (null si el proyecto no tiene fachada).
+    fachadaParaMiniatura(alcance, proyectoId),
   ]);
 
   // Task 049: la foto del mosaico se firma aquí, no por una ruta por imagen.
@@ -86,6 +90,7 @@ export default async function PaginaProyecto({
   return (
     <ResumenProyecto
       mosaicoUrl={mosaicoUrl}
+      fachada={fachada}
       proyecto={proyecto}
       pyl={pyl}
       valor={valor}

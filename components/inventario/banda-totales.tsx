@@ -78,6 +78,15 @@ export function BandaTotales({
         />
       </div>
 
+      {inventario.aportadas > 0 && (
+        <p className="mt-3 border-t pt-3 text-nota text-muted-foreground">
+          {formatoEntero(inventario.aportadas)}{" "}
+          {inventario.aportadas === 1 ? "unidad aportada" : "unidades aportadas"}{" "}
+          (permuta): no cuentan como disponibles, apartadas ni vendidas. Las que
+          tienen un pago complementario pactado sí aparecen en la cobranza.
+        </p>
+      )}
+
       {inventario.unidades_fisicas !== inventario.unidades_venta && (
         <p className="mt-3 border-t pt-3 text-nota text-muted-foreground">
           {formatoEntero(inventario.unidades_venta)} unidades de venta cubren{" "}

@@ -3,7 +3,7 @@
  *
  *   npm run pruebas:verificar-cifras
  */
-import { cifrasDelTexto, cifrasSinRespaldo, respaldoDeResultados, respaldoDeTextos } from "./asistente/verificar-cifras.ts";
+import { cifrasDelTexto, cifrasSinRespaldo, respaldoDeLlamadas, respaldoDeResultados, respaldoDeTextos } from "./asistente/verificar-cifras.ts";
 
 const fallas: string[] = [];
 function check(descripcion: string, obtenido: unknown, esperado: unknown) {
@@ -47,6 +47,30 @@ check(
 );
 check("redondear a millones no está respaldado", cifrasSinRespaldo("unos 116.5 millones", respaldo), ["116500000.00"]);
 check("sin herramientas, cualquier monto queda sin respaldo", cifrasSinRespaldo("$1,000.00", new Set()), ["1000.00"]);
+
+// ubicacion_de_unidad (task 066 Fase 7): sus resultados no respaldan cifras.
+{
+  const ubicacion = JSON.stringify({ encontrada: true, clave: "A-12", nivel: 1500000, orden: 3, fuente: "geometría de fachada del proyecto" });
+  const noEncontrada = JSON.stringify({ encontrada: false, mensaje: "No se encontró esa unidad en la fachada de este proyecto." });
+  const marcadas = [
+    { resultado: ubicacion, sinRespaldoDeCifras: true },
+    { resultado: noEncontrada, sinRespaldoDeCifras: true },
+  ];
+  const sola = respaldoDeLlamadas(marcadas);
+  check("una clave numérica inexistente no respalda ninguna cifra (ni aunque volviera en el resultado)", cifrasSinRespaldo("Son $4,850,000.00", respaldoDeLlamadas([{ resultado: JSON.stringify({ encontrada: false, clave: "4850000" }), sinRespaldoDeCifras: true }])), ["4850000.00"]);
+  check("un número igual a un nivel u orden de la geometría no queda respaldado por la herramienta", cifrasSinRespaldo("monto de $1,500,000.00", sola), ["1500000.00"]);
+  check("el respaldo de solo herramientas sin respaldo está vacío", sola.size, 0);
+  check(
+    "control: las demás herramientas respaldan como antes, junto a una sin respaldo",
+    cifrasSinRespaldo("Valor $183,795,000.00", respaldoDeLlamadas([...marcadas, { resultado: herramientas[0]! }])),
+    [],
+  );
+  check(
+    "control: con las dos, el número de la ubicación sigue sin respaldo",
+    cifrasSinRespaldo("monto de $1,500,000.00", respaldoDeLlamadas([...marcadas, { resultado: herramientas[0]! }])),
+    ["1500000.00"],
+  );
+}
 
 if (fallas.length) {
   console.log(`\n  ${fallas.length} falla(s):\n`);

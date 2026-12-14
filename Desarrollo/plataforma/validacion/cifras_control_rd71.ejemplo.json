@@ -1,0 +1,23 @@
+{
+  "proyecto": "proyecto_ejemplo",
+  "fuente": "EJEMPLO SINTÉTICO. Copiar a Desarrollo/plataforma/salida/<proyecto>/cifras_control_<proyecto>.json y llenar con las cifras reales de la conciliación del comité; ese archivo NO se versiona (regla 7).",
+  "tolerancia_contractual_pct": 0.0,
+  "nota": "Montos como TEXTO decimal ('1234.50'), nunca como número JSON: el lector los convierte a Decimal sin pasar por float. `pagado` = caja + especie/permuta de la unidad; `por_cobrar` sigue D5: precio − pagado, y en una aportada pactado_total − pagado si tiene plan, 0 si no. Una clave `por_unidad` declarada y vacía hace fallar la compuerta.",
+  "controles": [
+    {"clave": "unidades_venta", "descripcion": "Unidades de venta cargadas", "esperado": "3", "calculo_canonico": "conteo de canonico.unidades_venta del proyecto", "tolerancia_pct": 0.0, "tolerancia_abs": 0, "critico": true},
+    {"clave": "aportadas", "descripcion": "Unidades aportadas (permuta)", "esperado": "1", "calculo_canonico": "conteo de unidades_venta con estatus aportada", "tolerancia_pct": 0.0, "tolerancia_abs": 0, "critico": true},
+    {"clave": "valor_total_proyecto", "descripcion": "Σ precio de lista", "esperado": "3000000.00", "calculo_canonico": "suma de canonico.unidades_venta.precio_lista", "tolerancia_pct": 0.0, "tolerancia_abs": 0, "critico": true},
+    {"clave": "cobrado", "descripcion": "Σ caja de las unidades NO aportadas (v_valor_proyecto.cobrado)", "esperado": "1000.00", "calculo_canonico": "caja de pagos aplicados a unidades no aportadas", "tolerancia_pct": 0.0, "tolerancia_abs": 0, "critico": true},
+    {"clave": "caja_total", "descripcion": "Σ caja de todas las unidades, aportadas incluidas (conciliación por pagos)", "esperado": "1000.00", "calculo_canonico": "caja de pagos aplicados, sin filtrar por estatus", "tolerancia_pct": 0.0, "tolerancia_abs": 0, "critico": true},
+    {"clave": "especie_total", "descripcion": "Σ especie/permuta de todas las unidades", "esperado": "100.00", "calculo_canonico": "especie/permuta de pagos aplicados, sin filtrar por estatus", "tolerancia_pct": 0.0, "tolerancia_abs": 0, "critico": true},
+    {"clave": "por_cobrar", "descripcion": "por_cobrar del proyecto: vendido − caja − especie (sin aportadas) + por cobrar D5 de las aportadas con plan", "esperado": "1000000.00", "calculo_canonico": "v_valor_proyecto.por_cobrar reproducido desde tablas base", "tolerancia_pct": 0.0, "tolerancia_abs": 0, "critico": true},
+    {"clave": "pagado_unidades", "descripcion": "Σ pagado por unidad (caja + especie/permuta)", "esperado": "1100.00", "calculo_canonico": "suma de pagos aplicados a unidades", "tolerancia_pct": 0.0, "tolerancia_abs": 0, "critico": true},
+    {"clave": "por_cobrar_unidades", "descripcion": "Σ por cobrar por unidad (D5)", "esperado": "1999000.00", "calculo_canonico": "suma del por cobrar de cada unidad", "tolerancia_pct": 0.0, "tolerancia_abs": 0, "critico": true}
+  ],
+  "egresos_por_partida": {},
+  "por_unidad": [
+    {"unidad": "X1", "estatus": "vendida", "pagado": "1000.00", "pagado_caja": "1000.00", "pagado_especie": "0.00", "por_cobrar": "999000.00"},
+    {"unidad": "X2", "estatus": "aportada", "pagado": "100.00", "pagado_caja": "0.00", "pagado_especie": "100.00", "por_cobrar": "1000.00"},
+    {"unidad": "X3", "estatus": "disponible", "pagado": "0.00", "pagado_caja": "0.00", "pagado_especie": "0.00", "por_cobrar": "1000000.00"}
+  ]
+}

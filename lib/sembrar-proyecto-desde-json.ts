@@ -34,7 +34,7 @@ import { idDeComprador } from "./sembrar-comun.ts";
  * ya tiene unidades de venta se detiene sin tocar nada — no hay `eliminarEn()`.
  */
 
-const ESTATUS = ["disponible", "apartada", "vendida", "escriturada", "finiquitada", "cancelada"] as const;
+const ESTATUS = ["disponible", "apartada", "vendida", "escriturada", "finiquitada", "cancelada", "aportada"] as const;
 const TIPOS_PROYECTO = ["residencial", "oficinas", "hotel", "comercial", "industrial", "usos_mixtos"] as const;
 const FASES = ["preinversion", "desarrollo", "comercializacion", "estabilizado", "cerrado"] as const;
 const DECIMAL = /^\d+(\.\d+)?$/;

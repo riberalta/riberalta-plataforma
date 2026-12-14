@@ -12,6 +12,7 @@ const SECCIONES: Record<string, string> = {
   asistente: "Asistente",
   proforma: "Proforma",
   inventario: "Inventario",
+  fachada: "Fachada",
   cobranza: "Cobranza",
   egresos: "Egresos",
   flujo: "Flujo",

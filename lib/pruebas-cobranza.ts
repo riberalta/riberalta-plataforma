@@ -4,6 +4,8 @@ import {
   COLUMNAS_UNIDADES,
   conVentaRegistrada,
   csvDeCobranza,
+  esPagoEnCaja,
+  hayEspecie,
   enlaceDeVista,
   escribirFiltros,
   esMesIso,
@@ -106,6 +108,7 @@ function unidad(
     debia_a_hoy: 500_000,
     diferencia: 100_000,
     tiene_contrato: true,
+    cobrado_especie: 0,
     ...campos,
   };
 }
@@ -201,6 +204,34 @@ afirmar(
 afirmar(
   "apartada, vendida, escriturada y finiquitada SÍ entran: todas tienen venta",
   conVentaRegistrada(UNIDADES).length === 4,
+);
+
+// ---------------------------------------------------------------------------
+console.log("\n  🚨 Aportada (permuta) y pago en especie: ni cobranza ni caja");
+// ---------------------------------------------------------------------------
+
+const CON_APORTADA = [
+  unidad({ etiqueta: "R-01", estatus: "vendida" }),
+  unidad({ etiqueta: "R-02", estatus: "aportada", cobrado: 0, por_cobrar: 0, cliente: null, avance_pct: 0, pactado_total: null, debia_a_hoy: null, diferencia: null }),
+  // Permuta con pago complementario (D5): tiene plan y por_cobrar > 0, y `v_valor_proyecto` la suma.
+  unidad({ etiqueta: "R-03", estatus: "aportada", cobrado: 0, por_cobrar: 56_000_000, cliente: null, avance_pct: 0, pactado_total: 56_000_000, debia_a_hoy: 0, diferencia: 0 }),
+];
+igual(
+  "🚨 una aportada SIN plan (permuta pura) no entra a la tabla de cobranza; una aportada CON plan " +
+    "(pago complementario, por_cobrar > 0) sí entra, porque el total del proyecto la suma (migración 050, D5)",
+  ["R-01", "R-03"],
+  conVentaRegistrada(CON_APORTADA).map((u) => u.etiqueta),
+);
+
+afirmar("🚨 un pago en especie NO es caja", !esPagoEnCaja("especie"));
+afirmar("🚨 una permuta NO es caja", !esPagoEnCaja("permuta"));
+afirmar(
+  "transferencia, efectivo, cheque, tarjeta y otro SÍ son caja",
+  ["transferencia", "efectivo", "cheque", "tarjeta", "otro"].every((f) => esPagoEnCaja(f)),
+);
+afirmar(
+  "sin forma de pago (null) cuenta como caja, igual que el coalesce de las vistas",
+  esPagoEnCaja(null) && esPagoEnCaja(undefined),
 );
 
 // ---------------------------------------------------------------------------
@@ -436,12 +467,12 @@ const DATOS = RENGLONES.filter((l) => l && !l.startsWith("#"));
 igual(
   "🚨 el renglón de una unidad trae sus once columnas, en orden (task 057: " +
     "tiene_contrato, debia_a_hoy y diferencia después de por_cobrar)",
-  "P1-01,Comprador,vendida,1,1000000,600000,400000,si,500000,100000,60",
+  "P1-01,Comprador,vendida,1,1000000,600000,400000,si,500000,100000,60,0",
   RENGLONES.find((l) => l.startsWith("P1-01,")),
 );
 igual(
   "y el encabezado de la tabla por unidad las nombra en ese mismo orden",
-  "unidad,cliente,estatus,unidades_fisicas,precio_lista,cobrado,por_cobrar,tiene_contrato,debia_a_hoy,diferencia,avance_pct",
+  "unidad,cliente,estatus,unidades_fisicas,precio_lista,cobrado,por_cobrar,tiene_contrato,debia_a_hoy,diferencia,avance_pct,cobrado_especie",
   COLUMNAS_UNIDADES.join(","),
 );
 igual(
@@ -536,12 +567,12 @@ const UNIDADES_055 = [
 // que la forma completa del total quede a la vista.
 igual(
   "total de unidades: precio, cobrado y por cobrar al centavo",
-  { precio_lista: 25_175_000, cobrado: 8_798_752.06, por_cobrar: 16_376_247.94, sobrepagos: 0, debia_a_hoy: 1_000_000, atraso: 0, adelanto: 200_000 },
+  { precio_lista: 25_175_000, cobrado: 8_798_752.06, cobrado_especie: 0, por_cobrar: 16_376_247.94, sobrepagos: 0, debia_a_hoy: 1_000_000, atraso: 0, adelanto: 200_000 },
   totalDeUnidades(UNIDADES_055),
 );
 igual(
   "🚨 si una unidad no tiene precio, ese total es null — no una suma incompleta",
-  { precio_lista: null, cobrado: 8_798_752.06, por_cobrar: null, sobrepagos: 0, debia_a_hoy: 1_000_000, atraso: 0, adelanto: 200_000 },
+  { precio_lista: null, cobrado: 8_798_752.06, cobrado_especie: 0, por_cobrar: null, sobrepagos: 0, debia_a_hoy: 1_000_000, atraso: 0, adelanto: 200_000 },
   totalDeUnidades([
     UNIDADES_055[0],
     { ...UNIDADES_055[1], precio_lista: null, por_cobrar: null },
@@ -549,7 +580,7 @@ igual(
 );
 igual(
   "🚨 un sobrepago NO resta de lo por cobrar de otras unidades: va aparte",
-  { precio_lista: 22_000_000, cobrado: 19_000_000.5, por_cobrar: 3_000_000, sobrepagos: 1_000_000.5, debia_a_hoy: 1_000_000, atraso: 0, adelanto: 200_000 },
+  { precio_lista: 22_000_000, cobrado: 19_000_000.5, cobrado_especie: 0, por_cobrar: 3_000_000, sobrepagos: 1_000_000.5, debia_a_hoy: 1_000_000, atraso: 0, adelanto: 200_000 },
   totalDeUnidades([
     unidad({ etiqueta: "A", precio_lista: 10_000_000, cobrado: 7_000_000, por_cobrar: 3_000_000 }),
     unidad({ etiqueta: "B", precio_lista: 12_000_000, cobrado: 12_000_000.5 + 1_000_000 - 1_000_000, por_cobrar: -1_000_000.5 }),
@@ -610,20 +641,38 @@ igual(
 );
 
 const CSV_057 = csvDeCobranza("Águilas", "2026-10-13", leerFiltros({}), [], UNIDADES_057, SIN_DESCUADRE);
-const RENGLONES_057 = CSV_057.replace("﻿", "").split("\r\n");
+const RENGLONES_057 = CSV_057.replace("\ufeff", "").split("\r\n");
 afirmar(
   "el CSV trae las tres columnas nuevas en el encabezado",
   RENGLONES_057.includes(COLUMNAS_UNIDADES.join(",")) &&
-    COLUMNAS_UNIDADES.join(",").includes("por_cobrar,tiene_contrato,debia_a_hoy,diferencia,avance_pct"),
+    COLUMNAS_UNIDADES.join(",").includes("por_cobrar,tiene_contrato,debia_a_hoy,diferencia,avance_pct,cobrado_especie"),
+);
+
+// Migración 050: la columna "En especie".
+const CON_ESPECIE = [
+  unidad({ etiqueta: "E-1", cobrado: 400_000, cobrado_especie: 100_000, por_cobrar: 500_000 }),
+  unidad({ etiqueta: "E-2" }),
+];
+afirmar("hayEspecie: con una unidad en especie, sí", hayEspecie(CON_ESPECIE));
+afirmar("hayEspecie: sin especie, no se pinta la columna", !hayEspecie([unidad({ etiqueta: "E-3" })]));
+igual("totalDeUnidades suma el especie aparte del cobrado en caja", [1_000_000, 100_000], [
+  totalDeUnidades(CON_ESPECIE).cobrado,
+  totalDeUnidades(CON_ESPECIE).cobrado_especie,
+]);
+igual(
+  "🚨 el CSV siempre trae cobrado_especie, y no lo mezcla con cobrado",
+  "E-1,Comprador,vendida,1,1000000,400000,500000,si,500000,100000,60,100000",
+  csvDeCobranza("Águilas", "2026-10-13", leerFiltros({}), [], CON_ESPECIE, SIN_DESCUADRE)
+    .replace("\ufeff", "").split("\r\n").find((l) => l.startsWith("E-1,")),
 );
 igual(
   "🚨 y en la fila: la atrasada lleva su diferencia con signo",
-  "PH-1,Comprador,vendida,1,1000000,600000,400000,si,3000000.1,-1000000.1,60",
+  "PH-1,Comprador,vendida,1,1000000,600000,400000,si,3000000.1,-1000000.1,60,0",
   RENGLONES_057.find((l) => l.startsWith("PH-1,")),
 );
 igual(
   "y la que no tiene plan ni contrato lleva 'no' y las dos celdas vacías, no cero",
-  "PJ-02,Comprador,apartada,1,1000000,600000,400000,no,,,60",
+  "PJ-02,Comprador,apartada,1,1000000,600000,400000,no,,,60,0",
   RENGLONES_057.find((l) => l.startsWith("PJ-02,")),
 );
 

@@ -1,0 +1,16 @@
+{
+  "organizacion_slug": "org_sintetica",
+  "proyecto_slug": "proyecto_sintetico",
+  "unidades": [
+    { "etiqueta": "A1", "precio_lista": "1000000", "estatus": "vendida", "canal": "propia", "cliente": "Comprador Uno", "fecha_venta": "2026-01-01", "nota_legal": null, "fuente_ref": { "hoja": "Contratos", "fila": 3 } },
+    { "etiqueta": "A2", "precio_lista": "1200000.50", "estatus": "apartada", "canal": "broker", "cliente": "Comprador Dos", "fecha_venta": null, "nota_legal": "Apartado", "fuente_ref": { "hoja": "Contratos", "fila": 4 } },
+    { "etiqueta": "A3", "precio_lista": "1100000", "estatus": "disponible", "canal": null, "cliente": null, "fecha_venta": null, "nota_legal": null, "fuente_ref": { "hoja": "Lista", "fila": 5 } }
+  ],
+  "presupuesto": [
+    { "partida": "Terreno", "monto": "500000", "fuente_ref": { "hoja": "Presupuesto", "fila": 2 } }
+  ],
+  "plan_pagos": [
+    { "etiqueta": "A1", "numero_pago": 1, "concepto": "mensualidad", "monto": "100000", "fecha_programada": "2026-06-01", "fuente_ref": { "hoja": "Plan", "fila": 2 } },
+    { "etiqueta": "A1", "numero_pago": 2, "concepto": "escrituracion", "monto": "900000", "fecha_programada": "2027-06-01", "fuente_ref": { "hoja": "Plan", "fila": 3 } }
+  ]
+}
